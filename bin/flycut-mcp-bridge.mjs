@@ -97,11 +97,19 @@ wss.on('connection', (socket, request) => {
     if (!authenticated) socket.close(CLOSE_UNAUTHORIZED, 'hello timeout');
   }, 10_000);
 
+  socket.on('error', (error) => {
+    log('网页连接出错:', error.message);
+  });
+
   socket.on('message', (raw) => {
     let message;
     try {
       message = JSON.parse(String(raw));
     } catch {
+      message = null;
+    }
+    if (!message || typeof message !== 'object') {
+      if (!authenticated) socket.close(CLOSE_UNAUTHORIZED, 'invalid message');
       return;
     }
 

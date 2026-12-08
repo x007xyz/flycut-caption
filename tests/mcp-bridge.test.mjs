@@ -80,6 +80,13 @@ describe('flycut-mcp-bridge', () => {
     wrong.on('open', () => wrong.send(JSON.stringify({ type: 'hello', token: 'nope', tools: TOOLS })));
     const code = await new Promise((resolve) => wrong.on('close', resolve));
     assert.equal(code, 4401);
+
+    for (const payload of ['null', '42', 'not json']) {
+      const malformed = openPage();
+      malformed.on('open', () => malformed.send(payload));
+      assert.equal(await new Promise((resolve) => malformed.on('close', resolve)), 4401);
+    }
+    assert.equal(bridge.exitCode, null);
   });
 
   it('forwards tool calls to the connected tab and returns results and errors', async () => {
