@@ -1,7 +1,8 @@
 // Cohere Transcribe 2 Nano 识别 Worker：onnxruntime-web 推理，模型解包后缓存在 Cache API。
 // 消息协议与 asrWorker.ts 相同（download / load / run）。
 
-import * as ort from 'onnxruntime-web';
+// 用 webgpu 入口（原生 WebGPU EP）：默认入口的 JSEP 后端在本模型 encoder 上输出错误
+import * as ort from 'onnxruntime-web/webgpu';
 import type { ASRProgress, ASRProgressPurpose, SubtitleChunk, SubtitleTranscript } from '../types/subtitle';
 import type { TransformersASREngineConfig } from '../services/asrEngines/TransformersASREngine';
 import { logAsrModelOutput } from '../utils/asrOutputLog';
