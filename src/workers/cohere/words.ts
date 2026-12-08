@@ -35,6 +35,11 @@ export interface CohereWord {
 
 const BYTE_TOKEN = /^<0x[0-9A-Fa-f]{2}>$/;
 
+/** 近似 Python str.casefold()：toLowerCase 之外补上常见的 ß、ς */
+function caseFold(text: string): string {
+  return text.toLowerCase().replace(/ß/g, 'ss').replace(/ς/g, 'σ');
+}
+
 function splitPieces(text: string, noSpaces: boolean, tokenizers: CohereTokenizers): string[][] {
   if (!noSpaces) {
     return tokenizers.normalize(text).split(/(?=▁)/u).filter(Boolean).map((piece) => [piece]);
@@ -70,17 +75,20 @@ export function alignWords(params: {
   const words: Array<{ text: string; count: number }> = [];
   const labels: number[] = [];
   let prefix = '';
-  for (const piece of splitPieces(text, noSpaces, tokenizers)) {
+  for (const [index, piece] of splitPieces(text, noSpaces, tokenizers).entries()) {
     const word = tokenizers.decodeTokens(piece);
-    const ids = tokenizers.alignmentIds(word.normalize('NFKC').toLowerCase())
+    const ids = tokenizers.alignmentIds(caseFold(word.normalize('NFKC')))
       .filter((id) => id !== tokenizers.alignmentBlank);
+    // 中日文按 token 切词，token 自带的 ▁ 表示原文这里有空格（如夹杂的英文单词）；
+    // 首个 token 的 ▁ 来自 normalizer 的 Prepend，不算空格
+    const spaced = noSpaces ? index > 0 && piece[0].startsWith('▁') : true;
     if (ids.length) {
-      const separator = noSpaces || (!words.length && !params.leadingSpace) ? '' : ' ';
+      const separator = spaced && (words.length || params.leadingSpace) ? ' ' : '';
       words.push({ text: separator + prefix + word, count: ids.length });
       labels.push(...ids);
       prefix = '';
     } else if (words.length) {
-      words[words.length - 1].text += (noSpaces ? '' : ' ') + word;
+      words[words.length - 1].text += (spaced ? ' ' : '') + word;
     } else {
       prefix += word;
     }
