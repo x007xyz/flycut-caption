@@ -11,7 +11,13 @@ const SUPPORTED_PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '
 const CLOSE_UNAUTHORIZED = 4401;
 const CLOSE_REPLACED = 4409;
 
-const host = process.env.FLYCUT_MCP_HOST || '127.0.0.1';
+const LOOPBACK_HOSTS = new Map([['127.0.0.1', '127.0.0.1'], ['localhost', 'localhost'], ['::1', '[::1]'], ['[::1]', '[::1]']]);
+const host = (process.env.FLYCUT_MCP_HOST || '127.0.0.1').trim();
+if (!LOOPBACK_HOSTS.has(host)) {
+  console.error(`[flycut-mcp-bridge] FLYCUT_MCP_HOST 只能是回环地址（127.0.0.1、localhost、::1），收到 ${host}`);
+  process.exit(1);
+}
+const urlHost = LOOPBACK_HOSTS.get(host);
 const port = Number(process.env.FLYCUT_MCP_PORT || 47821);
 const token = process.env.FLYCUT_MCP_TOKEN || randomBytes(24).toString('base64url');
 const appUrl = process.env.FLYCUT_APP_URL || 'http://localhost:5173/';
@@ -39,7 +45,7 @@ const log = (...args) => console.error('[flycut-mcp-bridge]', ...args);
 
 function pairingUrl() {
   const url = new URL(appUrl);
-  url.searchParams.set('flycutBridge', `ws://${host === '0.0.0.0' ? '127.0.0.1' : host}:${port}`);
+  url.searchParams.set('flycutBridge', `ws://${urlHost}:${port}`);
   url.searchParams.set('flycutBridgeToken', token);
   return url.href;
 }
@@ -67,7 +73,7 @@ function rejectPendingCalls(reason) {
 }
 
 const wss = new WebSocketServer({
-  host,
+  host: host === '[::1]' ? '::1' : host,
   port,
   maxPayload: 512 * 1024 * 1024,
   verifyClient: ({ origin }, done) => {
@@ -81,7 +87,7 @@ const wss = new WebSocketServer({
 });
 
 wss.on('listening', () => {
-  log(`WebSocket 监听 ws://${host}:${port}`);
+  log(`WebSocket 监听 ws://${urlHost}:${port}`);
   log(`在浏览器中打开以连接：${pairingUrl()}`);
 });
 

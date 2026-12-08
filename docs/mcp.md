@@ -62,7 +62,7 @@ MCP 客户端配置示例：
 |---|---|---|
 | `FLYCUT_APP_URL` | `http://localhost:5173/` | 生成配对链接用；其 origin 自动加入白名单 |
 | `FLYCUT_MCP_ALLOWED_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173` | 允许连接的网页 origin，逗号分隔 |
-| `FLYCUT_MCP_PORT` / `FLYCUT_MCP_HOST` | `47821` / `127.0.0.1` | WebSocket 监听地址 |
+| `FLYCUT_MCP_PORT` / `FLYCUT_MCP_HOST` | `47821` / `127.0.0.1` | WebSocket 监听地址；主机只能是 `127.0.0.1`、`localhost` 或 `::1` |
 | `FLYCUT_MCP_TOKEN` | 每次启动随机生成 | 固定令牌，便于重启后网页免重新配对 |
 | `FLYCUT_MCP_CALL_TIMEOUT_MS` | `1800000` | 单次工具调用超时 |
 
