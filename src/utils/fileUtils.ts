@@ -166,7 +166,20 @@ async function getMediaDurationFromUrl(url: string, isVideo: boolean): Promise<n
     const media = document.createElement(isVideo ? 'video' : 'audio');
 
     media.onloadedmetadata = () => {
-      resolve(Number.isFinite(media.duration) ? media.duration : 0);
+      if (Number.isFinite(media.duration)) {
+        resolve(media.duration);
+        return;
+      }
+      // MediaRecorder 录制的 WebM 等没有写入时长：跳到末尾让浏览器算出真实时长
+      const timer = setTimeout(() => resolve(0), 10_000);
+      media.ondurationchange = () => {
+        if (Number.isFinite(media.duration)) {
+          clearTimeout(timer);
+          media.ondurationchange = null;
+          resolve(media.duration);
+        }
+      };
+      media.currentTime = Number.MAX_SAFE_INTEGER;
     };
 
     media.onerror = () => {
