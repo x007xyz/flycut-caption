@@ -13,7 +13,7 @@ A powerful AI-driven video subtitle editing tool focused on intelligent subtitle
 ## ✨ Features
 
 ### 🎯 Core Features
-- **🎤 Intelligent Speech Recognition**: High-precision in-browser ASR with Whisper, word-level timestamps
+- **🎤 Intelligent Speech Recognition**: High-precision in-browser ASR with Whisper or Cohere Transcribe 2 Nano, word-level timestamps
 - **🌐 Bilingual Subtitles**: Primary + secondary tracks, AI translation (e.g. Chinese ↔ English), dual-track editing
 - **✂️ Visual Subtitle Editing**: Select, delete, restore segments; word-level mark/delete modes
 - **⚡ Smart Cut Blank**: One-click detect and remove silent gaps to tighten the cut
@@ -24,7 +24,7 @@ A powerful AI-driven video subtitle editing tool focused on intelligent subtitle
 
 ### 🔧 Technical Features
 - **⚡ Modern Tech Stack**: React 19 + TypeScript + Vite + Tailwind CSS 4
-- **🧠 Local AI Processing**: Whisper runs in the browser via Transformers.js (WebGPU / WASM)
+- **🧠 Local AI Processing**: Whisper runs in the browser via Transformers.js, Cohere Transcribe 2 Nano via onnxruntime-web (WebGPU / WASM)
 - **🎯 Web Workers / Sidecars**: ASR and encoding stay off the UI thread
 - **📱 Responsive Design**: Modern workstation UI adapted to different screen sizes
 - **🎪 Component Architecture**: Modular design, easy to maintain and extend
@@ -77,7 +77,7 @@ pnpm preview
 ![File Upload / Load Sample Video](screenshots/file-upload.gif)
 
 ### 2. Generate Subtitles
-- Choose a Whisper model and recognition language
+- Choose an ASR model (Whisper or Cohere Transcribe 2 Nano) and recognition language
 - Click start recognition; AI generates timestamped subtitles in the background
 
 ![ASR Processing](screenshots/asr-processing.gif)
@@ -124,7 +124,7 @@ pnpm preview
 
 ## 🤖 MCP
 
-The editor exposes its tools (import media, Whisper transcription, subtitle editing, smart blank cutting, subtitle and video export) to AI agents in two ways, sharing one implementation in `src/mcp/`:
+The editor exposes its tools (import media, transcription, subtitle editing, smart blank cutting, subtitle and video export) to AI agents in two ways, sharing one implementation in `src/mcp/`:
 
 - **WebMCP**: registered on `document.modelContext` (native or `@w3c/webmcp-polyfill`) when the page loads.
 - **Local stdio bridge**: `pnpm mcp:bridge` starts a stdio MCP server that forwards calls over a local WebSocket to the open FlyCut tab. Works with Claude Desktop, Codex, Cursor and other MCP clients.
@@ -585,7 +585,7 @@ src/
 ### Core Modules
 
 #### ASR Speech Recognition
-- Local speech recognition based on Whisper model
+- Local speech recognition based on Whisper or Cohere Transcribe 2 Nano
 - Web Workers background processing without blocking main thread
 - Support multiple languages and audio formats
 - Generate precise word-level timestamps
@@ -870,6 +870,7 @@ See [LICENSE](LICENSE) file for details.
 
 - [Hugging Face](https://huggingface.co/) - Excellent Transformers.js library
 - [OpenAI Whisper](https://openai.com/research/whisper) - Powerful speech recognition model
+- [Cohere Transcribe 2 Nano](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano) - Apache-2.0 ASR model; the browser build uses the community ONNX conversion [whisperian/cohere-transcribe-2.0-nano-onnx](https://huggingface.co/whisperian/cohere-transcribe-2.0-nano-onnx)
 - [Shadcn/ui](https://ui.shadcn.com/) - Elegant UI component library
 - [Mediabunny](https://mediabunny.dev) - Pure TypeScript media toolkit for reading, writing and converting audio/video in the browser
 

@@ -2,7 +2,7 @@
   {
     "name": "flycut_get_state",
     "title": "Get FlyCut state",
-    "description": "Return the current FlyCut Caption state: stage (upload/transcribe/edit), loaded media, ASR status, selected Whisper model and language, subtitle counts and kept duration.",
+    "description": "Return the current FlyCut Caption state: stage (upload/transcribe/edit), loaded media, ASR status, selected ASR model and language, subtitle counts and kept duration.",
     "inputSchema": {
       "type": "object",
       "properties": {},
@@ -14,8 +14,8 @@
   },
   {
     "name": "flycut_list_models",
-    "title": "List Whisper models",
-    "description": "List the browser Whisper models with their size, supported languages, whether each is downloaded to the browser cache, and which one is selected.",
+    "title": "List ASR models",
+    "description": "List the browser ASR models (Whisper, Cohere Transcribe 2 Nano) with their size, supported languages, whether each is downloaded to the browser cache, and which one is selected.",
     "inputSchema": {
       "type": "object",
       "properties": {},
@@ -27,8 +27,8 @@
   },
   {
     "name": "flycut_download_model",
-    "title": "Download Whisper model",
-    "description": "Download a Whisper model into the browser cache and select it. Required once before flycut_transcribe can use the model.",
+    "title": "Download ASR model",
+    "description": "Download an ASR model into the browser cache and select it. Required once before flycut_transcribe can use the model.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -82,8 +82,8 @@
   },
   {
     "name": "flycut_transcribe",
-    "title": "Transcribe with Whisper",
-    "description": "Run Whisper in the browser on the loaded media and wait until subtitles are ready. Waits for an already running transcription instead of starting a second one. Replaces existing subtitles.",
+    "title": "Transcribe",
+    "description": "Run the selected ASR model in the browser on the loaded media and wait until subtitles are ready. Waits for an already running transcription instead of starting a second one. Replaces existing subtitles.",
     "inputSchema": {
       "type": "object",
       "properties": {

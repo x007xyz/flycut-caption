@@ -1,6 +1,6 @@
 import type { ModelTimestampDto } from '@/types/model';
 
-// Web 端（浏览器 Transformers.js）ASR 模型清单
+// Web 端 ASR 模型清单：Whisper 走 Transformers.js，Cohere 走 onnxruntime-web（cohereAsrWorker.ts）
 // 每个 model 的 `id` 是前端引用用的短 id，`modelId` 是 HuggingFace / OSS 的实际仓库 id。
 // `modelBaseUrl` 可选：设置后会拦截 huggingface.co 请求并重定向到自建 OSS 镜像
 // （见 asrWorker.ts 中的 fetch 重写），加速国内下载。未设置时直接从 HuggingFace 拉取。
@@ -12,6 +12,7 @@ export interface WebAsrModelFamily {
 
 export const WEB_MODEL_FAMILY_LABELS: Record<string, string> = {
   whisper: 'Whisper 多语种',
+  cohere: 'Cohere Transcribe',
 };
 
 export interface WebAsrModel {
@@ -20,9 +21,11 @@ export interface WebAsrModel {
   /** 下拉显示名称 */
   name: string;
   /** 模型族，用于分组与 worker 内部适配 */
-  family: 'whisper';
-  /** HuggingFace / OSS 仓库 id（传给 transformers.js pipeline） */
+  family: 'whisper' | 'cohere';
+  /** HuggingFace / OSS 仓库 id */
   modelId: string;
+  /** 固定仓库版本（commit），避免上游更新破坏推理代码 */
+  revision?: string;
   /** 自建 OSS 镜像前缀，未设置时直接从 HuggingFace 下载 */
   modelBaseUrl?: string;
   /** 支持的语言列表，['multi'] 表示多语种，['en'] 表示仅英文 */
@@ -90,6 +93,20 @@ export const WEB_ASR_MODELS: WebAsrModel[] = [
     sizeHint: '~1.5GB (q8)',
     description:
       'Whisper Large v3 Turbo，Large v3 的推理加速版（解码层更少）。权重直连 HuggingFace（公开仓库），建议 WebGPU + 充足内存。',
+  },
+  {
+    id: 'cohere-transcribe-2-nano',
+    name: 'Cohere Transcribe 2 Nano',
+    family: 'cohere',
+    // CohereLabs/cohere-transcribe-2.0-nano 的社区 ONNX 转换（Apache-2.0），用 onnxruntime-web 推理
+    modelId: 'whisperian/cohere-transcribe-2.0-nano-onnx',
+    revision: '0f160e8363f4febc59b4d8524a12239995f25b5f',
+    languages: ['multi'],
+    recommended: false,
+    tokenTimestampVerified: true,
+    sizeHint: '~340MB（解压后 ~550MB）',
+    description:
+      'Cohere Transcribe 2 Nano（450M），支持中、英、日、韩、德、西、意、荷、波、葡、越、阿、希腊语，其余语言自动检测；自带字级时间戳。ONNX 为社区转换版本。',
   },
 ];
 

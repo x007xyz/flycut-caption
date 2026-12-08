@@ -65,7 +65,7 @@ This is a React + TypeScript + Vite project with modern UI tooling:
 
 ### 核心功能
 - **文件上传**: 支持视频/音频文件拖拽上传
-- **ASR 语音识别**: 基于 Whisper 模型生成字级时间戳字幕
+- **ASR 语音识别**: 基于 Whisper 或 Cohere Transcribe 2 Nano 生成字级时间戳字幕
 - **字幕编辑**: 可视化选择和删除字幕片段
 - **视频播放**: 与字幕同步的视频播放器
 - **字幕导出**: 支持 SRT/JSON 格式导出
@@ -88,7 +88,7 @@ This is a React + TypeScript + Vite project with modern UI tooling:
 ## Web 架构准则
 
 - **纯浏览器运行**：主线只保留 Web 版本（桌面 Tauri/FunASR 版本保存在 `tauri-desktop` 分支），不要引入 Tauri、Rust sidecar 或原生 FFmpeg 依赖。
-- **ASR 只用 Whisper**：通过 Transformers.js 在 `src/workers/asrWorker.ts` 中运行，模型清单在 `src/config/webAsrModels.ts`。
+- **ASR 模型**：模型清单在 `src/config/webAsrModels.ts`。Whisper 通过 Transformers.js 在 `src/workers/asrWorker.ts` 中运行；Cohere Transcribe 2 Nano 通过 onnxruntime-web 在 `src/workers/cohereAsrWorker.ts` 中运行，推理代码在 `src/workers/cohere/`（移植自模型仓库 `whisperian/cohere-transcribe-2.0-nano-onnx` 的 Python 参考实现，仓库版本固定在模型清单的 `revision`）。
 - **媒体处理用 Mediabunny**：解码、裁剪、字幕烧录与编码导出在 `src/services/videoEngines/MediabunnyEngine.ts`，识别前的音频提取在 `src/utils/audioUtils.ts`；不要重新引入 WebAV 或 ffmpeg.wasm。
 - **MCP 工具只写一份**：工具定义在 `src/mcp/toolDefinitions.json`，实现在 `src/mcp/flycutTools.ts`；WebMCP（`src/mcp/webmcp.ts`）和本地桥接（`src/mcp/bridgeClient.ts` + `bin/flycut-mcp-bridge.mjs`）只做转发，新增工具不要在适配层重复实现。桥接只允许回环地址、白名单 origin 和令牌认证，工具不得读写本机文件系统。
 - **验证链路**：改动后至少运行 `pnpm lint`、`pnpm tsc -b --noEmit`、`pnpm test`、`pnpm build`。
