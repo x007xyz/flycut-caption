@@ -180,10 +180,16 @@ function notify(method, params) {
   send({ jsonrpc: '2.0', method, ...(params ? { params } : {}) });
 }
 
+// 超过此长度（如 base64 视频）只返回一份文本，避免 text + structuredContent 重复导致超出 Node 字符串上限
+const MAX_STRUCTURED_TEXT_LENGTH = 1_000_000;
+
 function textResult(value, isError = false) {
+  const compact = JSON.stringify(value);
+  const large = compact.length > MAX_STRUCTURED_TEXT_LENGTH;
+  const structured = !large && value && typeof value === 'object' && !Array.isArray(value);
   return {
-    content: [{ type: 'text', text: JSON.stringify(value, null, 2) }],
-    ...(value && typeof value === 'object' && !Array.isArray(value) ? { structuredContent: value } : {}),
+    content: [{ type: 'text', text: large ? compact : JSON.stringify(value, null, 2) }],
+    ...(structured ? { structuredContent: value } : {}),
     isError,
   };
 }
