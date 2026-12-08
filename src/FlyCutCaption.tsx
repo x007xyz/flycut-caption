@@ -844,6 +844,11 @@ function FlyCutCaptionContent(props: FlyCutCaptionProps) {
   const { isASRLoading, asrProgress, startASR } = useASR();
   const asrStartedRef = useRef(false);
 
+  // 换了媒体文件后允许重新自动识别（需在下面的自动识别 effect 之前执行）
+  useEffect(() => {
+    asrStartedRef.current = false;
+  }, [videoFile]);
+
   useEffect(() => {
     if (stage === 'transcribe' && videoFile && !isASRLoading && !asrStartedRef.current) {
       asrStartedRef.current = true;
