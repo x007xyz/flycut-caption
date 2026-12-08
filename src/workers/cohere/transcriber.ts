@@ -136,17 +136,16 @@ async function transcribeChunk(
   const encoded = await run(runtime.sessions.encoder, inputs);
   const mask = encoded.attention_mask.data as Int32Array;
 
-  const [cache, alignment] = await Promise.all([
-    run(runtime.sessions.cacheInit, {
-      'encoder_outputs.last_hidden_state': encoded.last_hidden_state,
-      'encoder_outputs.attention_mask': encoded.attention_mask,
-    }),
-    run(runtime.sessions.alignment, {
-      ...inputs,
-      timestamp_hidden: encoded.timestamp_hidden,
-      boundary_hidden: encoded.boundary_hidden,
-    }),
-  ]);
+  // 依次运行：ONNX Runtime 的 WebGPU 后端不允许多个 session 同时推理
+  const cache = await run(runtime.sessions.cacheInit, {
+    'encoder_outputs.last_hidden_state': encoded.last_hidden_state,
+    'encoder_outputs.attention_mask': encoded.attention_mask,
+  });
+  const alignment = await run(runtime.sessions.alignment, {
+    ...inputs,
+    timestamp_hidden: encoded.timestamp_hidden,
+    boundary_hidden: encoded.boundary_hidden,
+  });
 
   const prompt = bundle.prompts[language][mode];
   const generated = await decode(runtime, cache, mask, prompt);
