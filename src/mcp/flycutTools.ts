@@ -7,6 +7,7 @@ import { asrService } from '@/services/asrService';
 import { WEB_ASR_MODELS, getWebAsrModel } from '@/config/webAsrModels';
 import { computeSmartCutBlank } from '@/utils/smartCutBlank';
 import { createVideoFileFromFile, loadMediaFromUrl } from '@/utils/fileUtils';
+import { probeMediaDuration } from '@/utils/audioUtils';
 import type { SubtitleExportFormat } from '@/subtitle/exportFormats';
 import type { SubtitleDisplayMode } from '@/subtitle/subtitleRenderer';
 import type { VideoFile } from '@/types/video';
@@ -215,8 +216,13 @@ const executors: Record<string, (args: Args) => Promise<unknown>> = {
       throw new FlyCutToolError('UNSUPPORTED_MEDIA', `Not a video or audio file: ${videoFile.type}`);
     }
     if (!(videoFile.duration > 0)) {
-      URL.revokeObjectURL(videoFile.url);
-      throw new FlyCutToolError('UNSUPPORTED_MEDIA', `The browser cannot read this ${videoFile.type} file.`, 'Check that the URL or data is a playable video/audio file.');
+      // 浏览器播放器读不出时长时，再用 Mediabunny（识别与导出同样使用）确认是否可解析
+      const duration = await probeMediaDuration(videoFile.file);
+      if (!(duration > 0)) {
+        URL.revokeObjectURL(videoFile.url);
+        throw new FlyCutToolError('UNSUPPORTED_MEDIA', `Cannot read media from this ${videoFile.type} file.`, 'Check that the URL or data is a valid video/audio file.');
+      }
+      videoFile = { ...videoFile, duration };
     }
     // 下载期间状态可能变化，替换前再检查一次
     ensureReplaceable();
