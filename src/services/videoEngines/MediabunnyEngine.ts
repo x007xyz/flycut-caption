@@ -94,6 +94,7 @@ export class MediabunnyEngine implements IVideoProcessingEngine {
   private videoTrack: InputVideoTrack | null = null;
   private audioTrack: InputAudioTrack | null = null;
   private duration = 0;
+  private audioUndecodableCodec: string | null = null;
   private onProgress?: (progress: VideoProcessingProgress) => void;
 
   async checkCapabilities(): Promise<EngineCapabilities> {
@@ -132,7 +133,9 @@ export class MediabunnyEngine implements IVideoProcessingEngine {
     if (this.videoTrack && !(await this.videoTrack.canDecode())) {
       throw new Error(`浏览器无法解码该视频编码（${this.videoTrack.codec ?? '未知'}）`);
     }
+    this.audioUndecodableCodec = null;
     if (this.audioTrack && !(await this.audioTrack.canDecode())) {
+      this.audioUndecodableCodec = this.audioTrack.codec ?? '未知';
       this.audioTrack = null;
     }
     this.duration = await this.input.computeDuration();
@@ -182,6 +185,9 @@ export class MediabunnyEngine implements IVideoProcessingEngine {
       output.addVideoTrack(videoSource, { frameRate: await this.estimateFrameRate(videoTrack) });
     }
 
+    if (options.preserveAudio && this.audioUndecodableCodec) {
+      throw new Error(`浏览器无法解码该音频编码（${this.audioUndecodableCodec}），无法保留音频`);
+    }
     const audioTrack = options.preserveAudio ? this.audioTrack : null;
     let audioSource: AudioSampleSource | null = null;
     if (audioTrack) {
