@@ -262,9 +262,34 @@ export class MediabunnyEngine implements IVideoProcessingEngine {
       ? new SubtitleBurner(width, height, subtitles, options)
       : null;
 
+    const emit = async (sample: VideoSample, timestamp: number, endTimestamp: number) => {
+      if (burner) {
+        // 一帧持续期间若有字幕出现/消失，按字幕边界拆成多帧，避免短字幕被跳过
+        const cuts = [timestamp, ...burner.boundariesWithin(timestamp, endTimestamp), endTimestamp];
+        for (let i = 0; i < cuts.length - 1; i++) {
+          const frame = await burner.compose(sample, cuts[i], cuts[i + 1] - cuts[i]);
+          await source.add(frame);
+          frame.close();
+        }
+      } else {
+        sample.setTimestamp(timestamp);
+        sample.setDuration(endTimestamp - timestamp);
+        await source.add(sample);
+      }
+      sample.close();
+
+      this.reportProgress(
+        'encoding',
+        Math.min(98, (endTimestamp / totalDuration) * 98),
+        `处理视频 ${Math.round(timestamp)}s / ${Math.round(totalDuration)}s`,
+      );
+    };
+
     let offset = 0;
     let lastTimestamp = -Infinity;
     for (const range of ranges) {
+      // 延后一帧输出，用下一帧的时间戳截断当前帧，避免帧时长重叠导致输出时间倒退
+      let pending: { sample: VideoSample; timestamp: number; end: number } | null = null;
       for await (const sample of sink.samples(range.start, range.end)) {
         const start = Math.max(sample.timestamp, range.start);
         const end = Math.min(sample.timestamp + sample.duration, range.end);
@@ -275,27 +300,13 @@ export class MediabunnyEngine implements IVideoProcessingEngine {
         }
         lastTimestamp = timestamp;
 
-        if (burner) {
-          // 一帧持续期间若有字幕出现/消失，按字幕边界拆成多帧，避免短字幕被跳过
-          const cuts = [timestamp, ...burner.boundariesWithin(timestamp, timestamp + (end - start)), timestamp + (end - start)];
-          for (let i = 0; i < cuts.length - 1; i++) {
-            const frame = await burner.compose(sample, cuts[i], cuts[i + 1] - cuts[i]);
-            await source.add(frame);
-            frame.close();
-          }
-          sample.close();
-        } else {
-          sample.setTimestamp(timestamp);
-          sample.setDuration(end - start);
-          await source.add(sample);
-          sample.close();
+        if (pending) {
+          await emit(pending.sample, pending.timestamp, Math.min(pending.end, timestamp));
         }
-
-        this.reportProgress(
-          'encoding',
-          Math.min(98, ((timestamp + (end - start)) / totalDuration) * 98),
-          `处理视频 ${Math.round(timestamp)}s / ${Math.round(totalDuration)}s`,
-        );
+        pending = { sample, timestamp, end: offset + (end - range.start) };
+      }
+      if (pending) {
+        await emit(pending.sample, pending.timestamp, pending.end);
       }
       offset += range.end - range.start;
     }
