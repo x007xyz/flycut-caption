@@ -7,11 +7,15 @@
   "main": "dist/index.js",
   "module": "dist/index.js",
   "types": "dist/index.d.ts",
+  "bin": {
+    "flycut-mcp-bridge": "bin/flycut-mcp-bridge.mjs"
+  },
   "files": [
     "dist/*.js",
     "dist/*.js.map",
     "dist/index.d.ts",
     "dist/caption-react.css",
+    "bin/flycut-mcp-bridge.mjs",
     "README.md",
     "README.zh.md",
     "LICENSE"
@@ -55,6 +59,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "node --experimental-strip-types --test tests/**/*.test.mjs",
+    "mcp:bridge": "node bin/flycut-mcp-bridge.mjs",
     "test:report": "node scripts/run-tests-report.mjs",
     "test:sentence-grouping": "node --experimental-strip-types --test tests/sentence-grouping.test.mjs",
     "test:smart-cut": "node --test tests/smart-cut-blank.test.mjs",
@@ -86,6 +91,7 @@
     "@radix-ui/react-switch": "^1.2.6",
     "@radix-ui/react-toggle": "^1.1.10",
     "@radix-ui/react-toggle-group": "^1.1.11",
+    "@w3c/webmcp-polyfill": "0.2.1",
     "ahooks": "^3.9.5",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
@@ -98,6 +104,7 @@
     "react-i18next": "^15.7.3",
     "sonner": "^2.0.7",
     "tailwind-merge": "^3.3.1",
+    "ws": "8.18.3",
     "zustand": "^5.0.8"
   },
   "devDependencies": {

@@ -1,0 +1,316 @@
+[
+  {
+    "name": "flycut_get_state",
+    "title": "Get FlyCut state",
+    "description": "Return the current FlyCut Caption state: stage (upload/transcribe/edit), loaded media, ASR status, selected Whisper model and language, subtitle counts and kept duration.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "flycut_list_models",
+    "title": "List Whisper models",
+    "description": "List the browser Whisper models with their size, supported languages, whether each is downloaded to the browser cache, and which one is selected.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "flycut_download_model",
+    "title": "Download Whisper model",
+    "description": "Download a Whisper model into the browser cache and select it. Required once before flycut_transcribe can use the model.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "modelId": {
+          "type": "string",
+          "description": "Model id from flycut_list_models, e.g. \"whisper-small\"."
+        }
+      },
+      "required": [
+        "modelId"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "idempotentHint": true
+    }
+  },
+  {
+    "name": "flycut_import_media",
+    "title": "Import media",
+    "description": "Load a video or audio file into the editor, replacing the current project and its subtitles. Transcription starts automatically when the selected model is downloaded; call flycut_transcribe to wait for the result. Provide either url, or dataBase64 with name.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string",
+          "description": "http(s) URL of the media file (must allow CORS)."
+        },
+        "dataBase64": {
+          "type": "string",
+          "description": "Base64-encoded file content."
+        },
+        "name": {
+          "type": "string",
+          "description": "File name, used to infer the media type when mimeType is omitted."
+        },
+        "mimeType": {
+          "type": "string",
+          "description": "MIME type, e.g. video/mp4."
+        },
+        "replace": {
+          "type": "boolean",
+          "description": "Set true to discard the current project's subtitles. Required when subtitles exist."
+        }
+      },
+      "additionalProperties": false
+    },
+    "annotations": {
+      "destructiveHint": true
+    }
+  },
+  {
+    "name": "flycut_transcribe",
+    "title": "Transcribe with Whisper",
+    "description": "Run Whisper in the browser on the loaded media and wait until subtitles are ready. Waits for an already running transcription instead of starting a second one. Replaces existing subtitles.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "language": {
+          "type": "string",
+          "description": "Spoken language code, e.g. \"en\", \"zh\", \"ja\". Defaults to the current setting."
+        },
+        "modelId": {
+          "type": "string",
+          "description": "Downloaded model id from flycut_list_models. Defaults to the selected model."
+        }
+      },
+      "additionalProperties": false
+    },
+    "annotations": {
+      "destructiveHint": true
+    }
+  },
+  {
+    "name": "flycut_get_subtitles",
+    "title": "Get subtitles",
+    "description": "Return subtitle chunks with id, text, secondText (translation), start/end seconds on the original timeline, and deleted flag.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "includeDeleted": {
+          "type": "boolean",
+          "description": "Include deleted chunks (default true)."
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Index of the first chunk to return (default 0)."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000,
+          "description": "Maximum chunks to return (default 200)."
+        }
+      },
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "flycut_update_subtitles",
+    "title": "Edit subtitle text",
+    "description": "Change the text and/or secondText of subtitle chunks by id. The edit is one undoable step.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "updates": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "secondText": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "updates"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "flycut_set_subtitles_deleted",
+    "title": "Cut or restore subtitles",
+    "description": "Mark subtitle chunks as deleted (their time ranges are cut from the exported video) or restore them. Undoable.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "ids": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "deleted": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "ids",
+        "deleted"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "flycut_smart_cut_blank",
+    "title": "Cut silent gaps",
+    "description": "Find gaps between kept subtitles longer than the threshold and mark them as cut. Undoable.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "threshold": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Minimum gap in seconds (default: the editor setting, 1.5)."
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "flycut_history",
+    "title": "Undo or redo",
+    "description": "Undo or redo the last subtitle edit.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "undo",
+            "redo"
+          ]
+        }
+      },
+      "required": [
+        "action"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "flycut_export_subtitles",
+    "title": "Export subtitles",
+    "description": "Serialize the kept subtitles as SRT, VTT, ASS or JSON and return the text.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "format": {
+          "type": "string",
+          "enum": [
+            "srt",
+            "vtt",
+            "ass",
+            "json"
+          ]
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "Bilingual",
+            "Main",
+            "Second"
+          ],
+          "description": "Which text to include (default Bilingual)."
+        }
+      },
+      "required": [
+        "format"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "flycut_export_video",
+    "title": "Export video",
+    "description": "Cut the deleted ranges out of the media, optionally burn in subtitles, and encode it in the browser with Mediabunny. The result appears in the page's message center for download.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "format": {
+          "type": "string",
+          "enum": [
+            "mp4",
+            "webm"
+          ],
+          "description": "Default mp4."
+        },
+        "quality": {
+          "type": "string",
+          "enum": [
+            "high",
+            "medium",
+            "low"
+          ],
+          "description": "Default medium."
+        },
+        "subtitleProcessing": {
+          "type": "string",
+          "enum": [
+            "none",
+            "hard"
+          ],
+          "description": "Burn subtitles into the frames (hard) or not (default none)."
+        },
+        "subtitleExportMode": {
+          "type": "string",
+          "enum": [
+            "Bilingual",
+            "Main",
+            "Second"
+          ],
+          "description": "Which subtitle text to burn in (default Bilingual)."
+        },
+        "returnBase64": {
+          "type": "boolean",
+          "description": "Also return the encoded file as base64 (default false)."
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+]

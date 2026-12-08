@@ -59,6 +59,8 @@ export interface FlyCutCaptionConfig {
   maxFileSize?: number
   /** Supported file formats */
   supportedFormats?: string[]
+  /** Expose editor tools over WebMCP and the local MCP bridge */
+  enableMcp?: boolean
 }
 
 // FlyCut Caption component props
@@ -102,5 +104,6 @@ export const defaultConfig: Required<FlyCutCaptionConfig> = {
   enableThemeToggle: true,
   enableLanguageSelector: true,
   maxFileSize: 500, // MB
-  supportedFormats: ['mp4', 'webm', 'avi', 'mov', 'mp3', 'wav', 'ogg']
+  supportedFormats: ['mp4', 'webm', 'avi', 'mov', 'mp3', 'wav', 'ogg'],
+  enableMcp: true
 }

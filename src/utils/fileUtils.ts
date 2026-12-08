@@ -166,7 +166,20 @@ async function getMediaDurationFromUrl(url: string, isVideo: boolean): Promise<n
     const media = document.createElement(isVideo ? 'video' : 'audio');
 
     media.onloadedmetadata = () => {
-      resolve(Number.isFinite(media.duration) ? media.duration : 0);
+      if (Number.isFinite(media.duration)) {
+        resolve(media.duration);
+        return;
+      }
+      // MediaRecorder 录制的 WebM 等没有写入时长：跳到末尾让浏览器算出真实时长
+      const timer = setTimeout(() => resolve(0), 10_000);
+      media.ondurationchange = () => {
+        if (Number.isFinite(media.duration)) {
+          clearTimeout(timer);
+          media.ondurationchange = null;
+          resolve(media.duration);
+        }
+      };
+      media.currentTime = Number.MAX_SAFE_INTEGER;
     };
 
     media.onerror = () => {
@@ -230,6 +243,7 @@ export async function fetchBlobWithProgress(
 export async function loadMediaFromUrl(
   urlString: string,
   onProgress?: FetchProgressCallback,
+  mimeType?: string,
 ): Promise<VideoFile> {
   let parsedUrl: URL;
   try {
@@ -243,11 +257,19 @@ export async function loadMediaFromUrl(
   }
 
   const { blob, contentType: fetchedContentType } = await fetchBlobWithProgress(parsedUrl.href, onProgress);
-  const contentType = blob.type || fetchedContentType || '';
+  const fetchedType = (blob.type || fetchedContentType || '').split(';')[0].trim().toLowerCase();
+  // 通用二进制类型不可靠，交给扩展名判断
+  const contentType = /^(application|binary)\/octet-stream$/.test(fetchedType) ? '' : fetchedType;
   const fileName = decodeURIComponent(parsedUrl.pathname.split('/').pop() || 'media');
   const extension = getFileExtension(fileName);
-  const type = contentType || MEDIA_MIME_BY_EXT[extension] || 'application/octet-stream';
-  const file = new File([blob], fileName, { type });
+  const type = mimeType || contentType || MEDIA_MIME_BY_EXT[extension] || 'application/octet-stream';
+  return createVideoFileFromFile(new File([blob], fileName, { type }));
+}
+
+/** 由 File 构造 VideoFile：补全 MIME 类型、生成 object URL 并探测时长 */
+export async function createVideoFileFromFile(input: File): Promise<VideoFile> {
+  const type = input.type || MEDIA_MIME_BY_EXT[getFileExtension(input.name)] || 'application/octet-stream';
+  const file = input.type === type ? input : new File([input], input.name, { type });
   const objectUrl = createVideoURL(file);
 
   let duration = 0;
@@ -265,6 +287,6 @@ export async function loadMediaFromUrl(
     duration,
     size: file.size,
     type,
-    name: fileName,
+    name: file.name,
   };
 }

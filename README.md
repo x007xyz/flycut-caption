@@ -122,6 +122,15 @@ pnpm preview
 
 ![Export with dual burned subtitles](screenshots/export-result.gif)
 
+## 🤖 MCP
+
+The editor exposes its tools (import media, Whisper transcription, subtitle editing, smart blank cutting, subtitle and video export) to AI agents in two ways, sharing one implementation in `src/mcp/`:
+
+- **WebMCP**: registered on `document.modelContext` (native or `@w3c/webmcp-polyfill`) when the page loads.
+- **Local stdio bridge**: `pnpm mcp:bridge` starts a stdio MCP server that forwards calls over a local WebSocket to the open FlyCut tab. Works with Claude Desktop, Codex, Cursor and other MCP clients.
+
+See [docs/mcp.md](docs/mcp.md) for the tool list, client configuration and pairing. Disable both with `config.enableMcp: false`.
+
 ## 🌐 Internationalization Design
 
 FlyCut Caption adopts componentized internationalization design, supporting flexible language pack management and real-time language switching. The component can automatically sync external language changes with internal UI components.
@@ -501,6 +510,7 @@ function StyledEditor() {
 | `enableLanguageSelector` | `boolean` | `true` | Enable language selector |
 | `maxFileSize` | `number` | `500` | Maximum file size in MB |
 | `supportedFormats` | `string[]` | `['mp4', 'webm', 'avi', 'mov', 'mp3', 'wav', 'ogg']` | Supported file formats |
+| `enableMcp` | `boolean` | `true` | Expose tools over WebMCP and the local MCP bridge |
 
 ## 🎨 Styling
 
