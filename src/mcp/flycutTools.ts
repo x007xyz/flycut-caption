@@ -191,10 +191,15 @@ const executors: Record<string, (args: Args) => Promise<unknown>> = {
 
   async flycut_import_media(args) {
     const h = requireHost();
-    const hasEdits = useHistoryStore.getState().chunks.length > 0;
-    if (hasEdits && args.replace !== true) {
-      throw new FlyCutToolError('CONFIRMATION_REQUIRED', 'The current project has subtitles that would be discarded.', 'Ask the user, then call again with replace: true.');
-    }
+    const ensureReplaceable = () => {
+      if (h.isASRRunning()) {
+        throw new FlyCutToolError('BUSY', 'A transcription is running.', 'Wait for flycut_transcribe to finish.');
+      }
+      if (useHistoryStore.getState().chunks.length > 0 && args.replace !== true) {
+        throw new FlyCutToolError('CONFIRMATION_REQUIRED', 'The current project has subtitles that would be discarded.', 'Ask the user, then call again with replace: true.');
+      }
+    };
+    ensureReplaceable();
     let videoFile: VideoFile;
     if (typeof args.url === 'string') {
       videoFile = await loadMediaFromUrl(args.url);
@@ -208,6 +213,8 @@ const executors: Record<string, (args: Args) => Promise<unknown>> = {
     if (!videoFile.type.startsWith('video/') && !videoFile.type.startsWith('audio/')) {
       throw new FlyCutToolError('UNSUPPORTED_MEDIA', `Not a video or audio file: ${videoFile.type}`);
     }
+    // 下载期间状态可能变化，替换前再检查一次
+    ensureReplaceable();
     h.selectVideoFile(videoFile);
     const modelReady = await asrService.isWebModelDownloaded(useAppStore.getState().webModelId);
     return {
