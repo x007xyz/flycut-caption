@@ -341,13 +341,22 @@ async function run({ audio, language }: { audio: Float32Array; language: string 
     
     if (result.chunks && Array.isArray(result.chunks)) {
       // Whisper base 模型返回句子级别的chunks
-      chunks = result.chunks.map((chunk: { text: string; timestamp: [number, number] }, index: number) => ({
-        text: chunk.text.trim(),
-        timestamp: chunk.timestamp,
-        id: `sentence-${index}`,
-        selected: false,
-      }));
-      duration = Math.max(...result.chunks.map((c: { timestamp: [number, number] }) => c.timestamp[1]));
+      // Whisper 在音频末尾被截断时会返回 null 时间戳，用相邻片段或音频时长补齐
+      const audioDuration = audio.length / 16000;
+      const rawChunks = result.chunks as Array<{ text: string; timestamp: [number | null, number | null] }>;
+      chunks = rawChunks.map((chunk, index) => {
+        const prevEnd = index > 0 ? rawChunks[index - 1].timestamp[1] : 0;
+        const nextStart = rawChunks[index + 1]?.timestamp[0];
+        const start = chunk.timestamp[0] ?? prevEnd ?? 0;
+        const end = chunk.timestamp[1] ?? nextStart ?? Math.max(start, audioDuration);
+        return {
+          text: chunk.text.trim(),
+          timestamp: [start, end] as [number, number],
+          id: `sentence-${index}`,
+          selected: false,
+        };
+      });
+      duration = Math.max(0, ...chunks.map((c) => c.timestamp[1]));
     } else if (result.text) {
       // 如果没有chunks，创建单个片段
       chunks = [{

@@ -12,9 +12,10 @@ function isSubtitleTranscript(value: unknown): value is SubtitleTranscript {
 }
 
 function formatChunkLine(chunk: SubtitleChunk, index: number): string {
-  const [start, end] = chunk.timestamp;
-  const duration = (end - start).toFixed(2);
-  return `[${index + 1}] ${start.toFixed(2)}-${end.toFixed(2)}s (${duration}s) | ${chunk.text}`;
+  const [start, end] = chunk.timestamp as [number | null, number | null];
+  const fmt = (value: number | null) => (typeof value === 'number' ? value.toFixed(2) : '?');
+  const duration = typeof start === 'number' && typeof end === 'number' ? (end - start).toFixed(2) : '?';
+  return `[${index + 1}] ${fmt(start)}-${fmt(end)}s (${duration}s) | ${chunk.text}`;
 }
 
 /**
