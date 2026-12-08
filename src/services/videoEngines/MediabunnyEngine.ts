@@ -275,17 +275,21 @@ export class MediabunnyEngine implements IVideoProcessingEngine {
         }
         lastTimestamp = timestamp;
 
-        let frame = sample;
         if (burner) {
-          frame = await burner.compose(sample, timestamp, end - start);
+          // 一帧持续期间若有字幕出现/消失，按字幕边界拆成多帧，避免短字幕被跳过
+          const cuts = [timestamp, ...burner.boundariesWithin(timestamp, timestamp + (end - start)), timestamp + (end - start)];
+          for (let i = 0; i < cuts.length - 1; i++) {
+            const frame = await burner.compose(sample, cuts[i], cuts[i + 1] - cuts[i]);
+            await source.add(frame);
+            frame.close();
+          }
           sample.close();
         } else {
           sample.setTimestamp(timestamp);
           sample.setDuration(end - start);
+          await source.add(sample);
+          sample.close();
         }
-
-        await source.add(frame);
-        frame.close();
 
         this.reportProgress(
           'encoding',
@@ -418,6 +422,18 @@ class SubtitleBurner {
     }
 
     return new VideoSample(this.frameCanvas, { timestamp, duration });
+  }
+
+  /** 返回落在 (start, end) 内的字幕开始/结束时间，升序去重 */
+  boundariesWithin(start: number, end: number): number[] {
+    const points = new Set<number>();
+    for (let i = this.cursor; i < this.subtitles.length; i++) {
+      const sub = this.subtitles[i];
+      if (sub.start >= end) break;
+      if (sub.start > start) points.add(sub.start);
+      if (sub.end > start && sub.end < end) points.add(sub.end);
+    }
+    return [...points].sort((a, b) => a - b);
   }
 
   private findActive(time: number): TimedSubtitle | null {
