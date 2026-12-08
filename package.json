@@ -8,10 +8,10 @@
   "module": "dist/index.js",
   "types": "dist/index.d.ts",
   "files": [
-    "dist/index.js",
+    "dist/*.js",
+    "dist/*.js.map",
     "dist/index.d.ts",
     "dist/caption-react.css",
-    "dist/index.js.map",
     "README.md",
     "README.zh.md",
     "LICENSE"
