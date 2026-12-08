@@ -8,15 +8,10 @@ import type {
   VideoProcessorConfig 
 } from '@/types/video'
 import type { ASRProgress } from '@/types/subtitle'
-import type { ASREngineType } from '@/services/asrService'
 import type { AIModelConfig, AIProgress } from '@/types/ai'
 import { hasWebGPU } from '@/utils/audioUtils'
-import { DEFAULT_MODEL_ID } from '@/types/model'
 import { DEFAULT_WEB_MODEL_ID, getWebAsrModel } from '@/config/webAsrModels'
-import { isWebAsrModelId } from '@/utils/asrModelId'
 
-// 旧版 model_id（不在当前 manifest 中），升级后需迁移到 DEFAULT_MODEL_ID
-const LEGACY_MODEL_IDS = ['sensevoice-small-int8', 'paraformer-small-int8']
 // 旧版 Web 模型 id（不在当前 Web 清单中），升级后需迁移到 DEFAULT_WEB_MODEL_ID
 const LEGACY_WEB_MODEL_IDS = ['']
 
@@ -42,8 +37,6 @@ export interface AppState {
   // 设置
   language: string
   deviceType: 'webgpu' | 'wasm'
-  asrEngineType: ASREngineType
-  asrModelId: string
   // Web (Transformers) 引擎使用的模型 id（Web 短 id，例如 'whisper-small'）
   webModelId: string
 
@@ -84,8 +77,6 @@ export interface AppActions {
   // 设置管理
   setLanguage: (language: string) => void
   setDeviceType: (deviceType: 'webgpu' | 'wasm') => void
-  setASREngineType: (asrEngineType: ASREngineType) => void
-  setASRModelId: (asrModelId: string) => void
   setWebModelId: (webModelId: string) => void
 
   // Aimu 风格设置管理
@@ -140,8 +131,6 @@ const initialState: AppState = {
   
   language: 'en',
   deviceType: 'wasm',
-  asrEngineType: 'transformers',
-  asrModelId: DEFAULT_MODEL_ID,
   webModelId: DEFAULT_WEB_MODEL_ID,
 
   shadow: 'N',
@@ -260,18 +249,6 @@ export const useAppStore = create<AppState & AppActions>()(
           deviceType
         })),
 
-      setASREngineType: (asrEngineType) =>
-        set((state) => ({
-          ...state,
-          asrEngineType
-        })),
-
-      setASRModelId: (asrModelId) =>
-        set((state) => ({
-          ...state,
-          asrModelId
-        })),
-
       setWebModelId: (webModelId) =>
         set((state) => ({
           ...state,
@@ -360,16 +337,6 @@ export const useAppStore = create<AppState & AppActions>()(
       
       // 初始化：仅在无已保存配置时自动检测设备
       initialize: async () => {
-        // 兼容迁移：旧版 model_id（不在当前 manifest 中）→ DEFAULT_MODEL_ID
-        set((state) => {
-          if (
-            LEGACY_MODEL_IDS.includes(state.asrModelId)
-            || isWebAsrModelId(state.asrModelId)
-          ) {
-            return { ...state, asrModelId: DEFAULT_MODEL_ID };
-          }
-          return state;
-        });
         // 兼容迁移：旧版 / 未知 webModelId → DEFAULT_WEB_MODEL_ID
         set((state) => {
           const known = getWebAsrModel(state.webModelId);
@@ -402,8 +369,6 @@ export const useAppStore = create<AppState & AppActions>()(
       partialize: (state) => ({
         language: state.language,
         deviceType: state.deviceType,
-        asrEngineType: state.asrEngineType,
-        asrModelId: state.asrModelId,
         webModelId: state.webModelId,
         shadow: state.shadow,
         display: state.display,
@@ -411,12 +376,6 @@ export const useAppStore = create<AppState & AppActions>()(
         selectedAIModelId: state.selectedAIModelId,
         smartCutSilenceThreshold: state.smartCutSilenceThreshold,
       }),
-      onRehydrateStorage: () => (state) => {
-        if (!state) return;
-        if (isWebAsrModelId(state.asrModelId)) {
-          state.asrModelId = DEFAULT_MODEL_ID;
-        }
-      },
     }
     ),
     {

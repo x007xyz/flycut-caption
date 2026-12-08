@@ -1,5 +1,7 @@
 # FlyCut Caption 本地化技术文档
 
+> 主线已改为纯 Web 架构（浏览器 Whisper）。文中涉及 Tauri / FunASR / 原生 FFmpeg 的内容仅适用于 [`tauri-desktop`](https://github.com/x007xyz/flycut-caption/tree/tauri-desktop) 分支。
+
 ## 📋 文档目录
 
 - [技术架构](./architecture.md) - 整体技术架构设计

@@ -12,9 +12,6 @@ dist
 dist-ssr
 *.local
 
-# Rust build artifacts (Tauri + sidecars)
-target/
-
 # Local debug scratch
 .dbg/
 
@@ -22,8 +19,6 @@ target/
 test-results/
 
 models/*
-# 共享资源由 scripts/fetch-shared-assets.sh 在构建前拉取并打入安装包
-src-tauri/shared_assets/**/*.onnx
 public/whisper-timestamps-demo.mp4
 
 # Editor directories and files

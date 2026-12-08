@@ -1,5 +1,4 @@
 import type { WebAsrModel } from '@/config/webAsrModels';
-import type { AvailableModel } from '@/types/model';
 import { getLanguageName, isValidLanguageCode } from '@/constants/languages';
 
 export type ModelLanguageMode = 'selectable' | 'fixed' | 'auto';
@@ -29,7 +28,7 @@ export function getAsrLanguageDisplayName(code: string): string {
   return name !== 'Unknown' ? name : code;
 }
 
-/** 浏览器 Web 模型：Whisper 多语种可选，Moonshine 等固定英文 */
+/** 浏览器 Web 模型：多语种模型可选语言，单语种模型固定语言 */
 export function getWebModelLanguageConfig(model: WebAsrModel): ModelLanguageSelectorConfig {
   if (model.languages.includes('multi')) {
     return { mode: 'selectable', language: 'en' };
@@ -37,33 +36,6 @@ export function getWebModelLanguageConfig(model: WebAsrModel): ModelLanguageSele
 
   const fixed = model.languages.find((lang) => lang !== 'multi') ?? 'en';
   return { mode: 'fixed', language: fixed };
-}
-
-/** 桌面端 manifest 模型：recognizer_config.language 优先，否则按 languages 推断 */
-export function getDesktopModelLanguageConfig(model: AvailableModel): ModelLanguageSelectorConfig {
-  const configLang = model.recognizer_config.language;
-
-  if (configLang === 'auto') {
-    return { mode: 'auto', language: 'auto' };
-  }
-
-  if (configLang) {
-    return { mode: 'fixed', language: configLang };
-  }
-
-  const normalized = model.languages.filter(
-    (lang) => lang !== 'multi' && lang !== 'multi_european',
-  );
-
-  if (model.languages.includes('multi') || normalized.length > 1) {
-    return { mode: 'auto', language: 'auto' };
-  }
-
-  if (normalized.length === 1) {
-    return { mode: 'fixed', language: normalized[0] };
-  }
-
-  return { mode: 'auto', language: 'auto' };
 }
 
 /** 根据模型语言策略，解析应写入 store 的语言值 */

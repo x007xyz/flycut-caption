@@ -1,4 +1,4 @@
-// ASR Worker - 浏览器端 ASR 处理（Whisper / Moonshine via Transformers.js）
+// ASR Worker - 浏览器端 Whisper 识别（Transformers.js）
 // 生成句子级别时间戳，适合字幕编辑
 
 import { env, pipeline } from '@huggingface/transformers';
@@ -150,11 +150,8 @@ globalThis.fetch = async function(input: RequestInfo | URL, init?: RequestInit):
   return originalFetch(input, init);
 };
 
-// 按 family 构造 transformers.js 的 pipeline 选项
-// Whisper 系列包含 encoder_model + decoder_model_merged，可分别指定 dtype；
-// Moonshine 包含 preprocessor/encoder/uncached_decoder/cached_decoder，
-// 默认权重本身就是 int8 量化版本，直接用 'q8' 在 WASM 下最稳，
-// WebGPU 暂时不显式指定 dtype，由 transformers.js 自行决策。
+// 构造 transformers.js 的 pipeline 选项
+// Whisper 包含 encoder_model + decoder_model_merged，可分别指定 dtype。
 //
 // Whisper dtype 说明（对齐自建 OSS 实际文件）：
 // - OSS 目前只有 encoder_model.onnx (fp32) + decoder_model_merged_{quantized,q4}.onnx
@@ -163,16 +160,6 @@ globalThis.fetch = async function(input: RequestInfo | URL, init?: RequestInit):
 function buildPipelineOptions(config: TransformersASREngineConfig, progress_callback?: (progress: unknown) => void) {
   const base: Record<string, unknown> = { progress_callback };
 
-  if (config.family === 'moonshine') {
-    if (config.device === 'wasm') {
-      base.dtype = 'q8';
-    }
-    // webgpu：不指定 dtype，交给 transformers.js 默认处理
-    base.device = config.device;
-    return base;
-  }
-
-  // Whisper
   if (config.device === 'webgpu') {
     // WebGPU 官方示例路径：encoder fp32 + decoder q4
     base.dtype = {
@@ -330,21 +317,15 @@ async function run({ audio, language }: { audio: Float32Array; language: string 
       data: `正在进行语音识别 (${activeConfig.family})...`,
     }, 'transcribe'));
 
-    // 确保语言代码正确；Moonshine 仅支持英文，强制 'en'
-    let validLanguage = isValidLanguageCode(language) ? language : 'en';
-    if (activeConfig.family === 'moonshine') {
-      validLanguage = 'en';
-    }
+    const validLanguage = isValidLanguageCode(language) ? language : 'en';
     console.log('ASR使用语言:', { original: language, valid: validLanguage, family: activeConfig.family });
 
-    // 按模型族构造识别选项：
-    // - Whisper 支持 language / chunk_length_s / return_timestamps（chunk_length_s=30，避免 Web 端短窗强切）
-    // - Moonshine 支持 return_timestamps，不传 language 与 chunk_length_s（按整段处理）
-    const opts: Record<string, unknown> = { return_timestamps: true };
-    if (activeConfig.family === 'whisper') {
-      opts.language = validLanguage;
-      opts.chunk_length_s = 30;
-    }
+    // chunk_length_s=30，避免 Web 端短窗强切
+    const opts: Record<string, unknown> = {
+      return_timestamps: true,
+      language: validLanguage,
+      chunk_length_s: 30,
+    };
 
     const result = await transcriber(audio, opts);
 
@@ -360,13 +341,22 @@ async function run({ audio, language }: { audio: Float32Array; language: string 
     
     if (result.chunks && Array.isArray(result.chunks)) {
       // Whisper base 模型返回句子级别的chunks
-      chunks = result.chunks.map((chunk: { text: string; timestamp: [number, number] }, index: number) => ({
-        text: chunk.text.trim(),
-        timestamp: chunk.timestamp,
-        id: `sentence-${index}`,
-        selected: false,
-      }));
-      duration = Math.max(...result.chunks.map((c: { timestamp: [number, number] }) => c.timestamp[1]));
+      // Whisper 在音频末尾被截断时会返回 null 时间戳，用相邻片段或音频时长补齐
+      const audioDuration = audio.length / 16000;
+      const rawChunks = result.chunks as Array<{ text: string; timestamp: [number | null, number | null] }>;
+      chunks = rawChunks.map((chunk, index) => {
+        const prevEnd = index > 0 ? rawChunks[index - 1].timestamp[1] : 0;
+        const nextStart = rawChunks[index + 1]?.timestamp[0];
+        const start = chunk.timestamp[0] ?? prevEnd ?? 0;
+        const end = chunk.timestamp[1] ?? nextStart ?? Math.max(start, audioDuration);
+        return {
+          text: chunk.text.trim(),
+          timestamp: [start, end] as [number, number],
+          id: `sentence-${index}`,
+          selected: false,
+        };
+      });
+      duration = Math.max(0, ...chunks.map((c) => c.timestamp[1]));
     } else if (result.text) {
       // 如果没有chunks，创建单个片段
       chunks = [{
@@ -380,7 +370,7 @@ async function run({ audio, language }: { audio: Float32Array; language: string 
     const transcript: SubtitleTranscript = {
       text: result.text,
       chunks,
-      language: activeConfig.family === 'moonshine' ? 'en' : validLanguage,
+      language: validLanguage,
       duration,
     };
 

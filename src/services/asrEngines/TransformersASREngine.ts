@@ -13,7 +13,7 @@ export interface TransformersASREngineConfig {
   /** 自建 OSS 镜像前缀；未设置时直接从 HuggingFace 下载 */
   modelBaseUrl?: string;
   /** 模型族，决定 worker 内的 dtype / 时间戳策略 */
-  family: 'whisper' | 'moonshine';
+  family: 'whisper';
   device: ASRDevice;
   language: string;
 }
@@ -70,7 +70,7 @@ export class TransformersASREngine {
   }
 
   /**
-   * 按 Web 短 id 设置模型（例如 'whisper-small' / 'moonshine-tiny'）。
+   * 按 Web 短 id 设置模型（例如 'whisper-small'）。
    * 将查阅 webAsrModels 清单，转换为 HF modelId / modelBaseUrl / family。
    */
   public setWebModel(webModelId: string) {

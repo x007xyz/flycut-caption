@@ -1,17 +1,15 @@
 // ASR 识别设置面板 - 放在播放器下方"选项"标签页
-// 浏览器端仅展示 Web 模型；Tauri 桌面端仅展示 FunASR 模型。下载请到设置弹窗。
+// 浏览器端 Whisper 模型选择；下载请到设置弹窗。
 
 import { useCallback, useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { useAppStore } from '@/stores/appStore';
 import { useShowInfo } from '@/stores/messageStore';
-import { ASRLanguageSelector, ModelSelectItems, WebModelSelectItems } from '@/components/ASR';
+import { ASRLanguageSelector, WebModelSelectItems } from '@/components/ASR';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { BrainCircuit, Globe, Cpu, AlertCircle, Settings } from 'lucide-react';
-import type { AllModelsStatus, AvailableModel } from '@/types/model';
 import { asrService } from '@/services/asrService';
 import { getWebAsrModel } from '@/config/webAsrModels';
-import { getRuntimeAsrEngineType, isTauriRuntime } from '@/utils/runtime';
 import { useActiveModelTimestamp } from '@/hooks/useActiveModelTimestamp';
 import { useActiveModelLanguageConfig } from '@/hooks/useActiveModelLanguageConfig';
 import { shouldAdvertiseWordLevelDelete } from '@/utils/wordLevelEdit';
@@ -25,59 +23,34 @@ interface ASRSettingsPanelProps {
 export function ASRSettingsPanel({ className, onOpenSettings }: ASRSettingsPanelProps) {
   const language = useAppStore((s) => s.language);
   const deviceType = useAppStore((s) => s.deviceType);
-  const asrEngineType = useAppStore((s) => s.asrEngineType);
-  const asrModelId = useAppStore((s) => s.asrModelId);
   const webModelId = useAppStore((s) => s.webModelId);
   const isLoading = useAppStore((s) => s.isLoading);
 
   const setLanguage = useAppStore((s) => s.setLanguage);
   const setDeviceType = useAppStore((s) => s.setDeviceType);
-  const setASREngineType = useAppStore((s) => s.setASREngineType);
-  const setASRModelId = useAppStore((s) => s.setASRModelId);
   const setWebModelId = useAppStore((s) => s.setWebModelId);
 
   const showInfo = useShowInfo();
 
-  const [isTauri, setIsTauri] = useState(false);
-  const [downloadedModels, setDownloadedModels] = useState<string[]>([]);
   const [downloadedWebModels, setDownloadedWebModels] = useState<string[]>([]);
-  const [allModels, setAllModels] = useState<AvailableModel[]>([]);
   const activeModelTimestamp = useActiveModelTimestamp();
   const languageConfig = useActiveModelLanguageConfig();
   const supportsWordLevelDelete = shouldAdvertiseWordLevelDelete(activeModelTimestamp);
 
   useEffect(() => {
-    const tauri = isTauriRuntime();
-    setIsTauri(tauri);
-
-    const expectedEngine = getRuntimeAsrEngineType();
-    if (asrEngineType !== expectedEngine) {
-      setASREngineType(expectedEngine);
-    }
-
-    if (!tauri) {
-      asrService.checkAllWebModelsDownloaded()
-        .then(setDownloadedWebModels)
-        .catch((err) => console.error('Failed to check web models:', err));
-      return;
-    }
-
-    import('@tauri-apps/api/core').then(({ invoke }) => {
-      invoke<AllModelsStatus>('check_all_models_downloaded')
-        .then((status) => setDownloadedModels(status.downloaded_model_ids))
-        .catch((err) => console.error('Failed to check models:', err));
-      invoke<AvailableModel[]>('list_available_models')
-        .then((list) => setAllModels(list))
-        .catch((err) => console.error('Failed to list available models:', err));
-    });
-  }, [asrEngineType, setASREngineType, webModelId]);
-
-  useEffect(() => {
-    if (isTauri) return;
     const refresh = () => {
       asrService.checkAllWebModelsDownloaded()
-        .then(setDownloadedWebModels)
-        .catch(() => {});
+        .then((ids) => {
+          setDownloadedWebModels(ids);
+          // 当前选中的模型未下载（如旧版 Moonshine 迁移到默认模型）时，自动切到已下载的模型，
+          // 避免下拉框显示的模型与实际识别使用的模型不一致
+          const current = useAppStore.getState().webModelId;
+          // 只更新选中项；识别开始时 prepareModel 才切换引擎，避免中断正在进行的下载
+          if (ids.length > 0 && !ids.includes(current)) {
+            setWebModelId(ids[0]);
+          }
+        })
+        .catch((err) => console.error('Failed to check web models:', err));
     };
     refresh();
     window.addEventListener(WEB_MODELS_DOWNLOADED_EVENT, refresh);
@@ -86,23 +59,7 @@ export function ASRSettingsPanel({ className, onOpenSettings }: ASRSettingsPanel
       window.removeEventListener(WEB_MODELS_DOWNLOADED_EVENT, refresh);
       window.removeEventListener('focus', refresh);
     };
-  }, [isTauri]);
-
-  useEffect(() => {
-    if (!isTauri) return;
-    const handler = () => {
-      import('@tauri-apps/api/core').then(({ invoke }) => {
-        invoke<AllModelsStatus>('check_all_models_downloaded')
-          .then((status) => setDownloadedModels(status.downloaded_model_ids))
-          .catch(() => {});
-        invoke<AvailableModel[]>('list_available_models')
-          .then((list) => setAllModels(list))
-          .catch(() => {});
-      });
-    };
-    window.addEventListener('focus', handler);
-    return () => window.removeEventListener('focus', handler);
-  }, [isTauri]);
+  }, [webModelId, setWebModelId]);
 
   const changeLanguage = useCallback(
     (newLanguage: string) => {
@@ -120,15 +77,6 @@ export function ASRSettingsPanel({ className, onOpenSettings }: ASRSettingsPanel
     [setDeviceType, showInfo],
   );
 
-  const changeFunasrModel = useCallback(
-    (modelId: string) => {
-      setASRModelId(modelId);
-      const modelName = allModels.find((m) => m.id === modelId)?.name || modelId;
-      showInfo('模型切换成功', `已切换到 ${modelName}`);
-    },
-    [setASRModelId, showInfo, allModels],
-  );
-
   const changeWebModel = useCallback(
     (modelId: string) => {
       setWebModelId(modelId);
@@ -139,7 +87,6 @@ export function ASRSettingsPanel({ className, onOpenSettings }: ASRSettingsPanel
     [setWebModelId, showInfo],
   );
 
-  const currentModelDownloaded = downloadedModels.includes(asrModelId);
   const currentWebModelDownloaded = downloadedWebModels.includes(webModelId);
 
   const downloadHint = (label: string) => (
@@ -159,8 +106,7 @@ export function ASRSettingsPanel({ className, onOpenSettings }: ASRSettingsPanel
     </div>
   );
 
-  // —— 浏览器端：仅 Web 模型 ——
-  if (!isTauri) {
+  {
     return (
       <div className={cn('space-y-3', className)}>
         <div className="grid grid-cols-2 gap-3">
@@ -235,56 +181,4 @@ export function ASRSettingsPanel({ className, onOpenSettings }: ASRSettingsPanel
       </div>
     );
   }
-
-  // —— Tauri 桌面端：仅 FunASR 模型 ——
-  return (
-    <div className={cn('space-y-3', className)}>
-      <div className="grid grid-cols-2 gap-3">
-        <div className="space-y-1">
-          <label className="flex items-center space-x-1.5 text-xs font-medium text-muted-foreground">
-            <Globe className="h-3.5 w-3.5" />
-            <span>识别语言</span>
-          </label>
-          <ASRLanguageSelector
-            language={language}
-            onLanguageChange={changeLanguage}
-            disabled={isLoading}
-            mode={languageConfig.mode}
-            placeholder="搜索语言..."
-          />
-        </div>
-
-        <div className="space-y-1">
-          <label className="flex items-center space-x-1.5 text-xs font-medium text-muted-foreground">
-            <BrainCircuit className="h-3.5 w-3.5" />
-            <span>桌面端识别模型</span>
-          </label>
-          {downloadedModels.length > 0 ? (
-            <Select
-              value={currentModelDownloaded ? asrModelId : downloadedModels[0]}
-              onValueChange={(v) => changeFunasrModel(v)}
-              disabled={isLoading}
-            >
-              <SelectTrigger size="sm" className="w-full text-xs h-8">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <ModelSelectItems
-                  allModels={allModels}
-                  downloadedModelIds={downloadedModels}
-                />
-              </SelectContent>
-            </Select>
-          ) : (
-            downloadHint('未下载桌面端模型')
-          )}
-          {supportsWordLevelDelete && (
-            <p className="text-[11px] text-muted-foreground">
-              该模型已验证字词级时间戳（token_timestamp_verified），识别后可按字词删除。
-            </p>
-          )}
-        </div>
-      </div>
-    </div>
-  );
 }

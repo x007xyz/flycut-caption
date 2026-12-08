@@ -5,7 +5,7 @@ import type { SubtitleChunk } from '@/types/subtitle';
 import type { SubtitleStyle, SubtitleStylePair, SubtitleDisplayMode } from '@/subtitle';
 
 // 支持的视频处理引擎类型
-export type VideoEngineType = 'webav' | 'ffmpeg' | 'ffmpeg-tauri' | 'webcodecs';
+export type VideoEngineType = 'webav' | 'webcodecs';
 
 // 字幕处理类型
 export type SubtitleProcessingType = 'none' | 'soft' | 'hard';
@@ -23,8 +23,6 @@ export interface VideoProcessingOptions {
   engine?: VideoEngineType; // 指定使用的引擎
   videoWidth?: number;
   videoHeight?: number;
-  /** Tauri：用户指定的输出绝对路径，FFmpeg 直接写入 */
-  outputPath?: string;
   /** 字幕烧录/嵌入用的时间轴（无裁剪时可与 segments 分离） */
   subtitleChunks?: SubtitleChunk[];
 }

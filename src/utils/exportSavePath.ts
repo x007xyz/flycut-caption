@@ -1,4 +1,3 @@
-import { isTauriRuntime } from '@/utils/runtime';
 import { saveFile } from '@/utils/createFileWriter';
 
 export interface WebExportFileHandle {
@@ -7,8 +6,6 @@ export interface WebExportFileHandle {
 }
 
 export interface VideoExportSaveTarget {
-  /** Tauri 环境下的绝对输出路径 */
-  outputPath?: string;
   /** Web File System Access API 文件句柄 */
   fileHandle?: WebExportFileHandle;
   filename: string;
@@ -30,20 +27,12 @@ const videoSaveTypes = (format: 'mp4' | 'webm') => [{
   },
 }];
 
-/** 导出前让用户选择保存位置（Web 文件选择器 / Tauri 原生对话框） */
+/** 导出前让用户选择保存位置（File System Access API，不支持时回退为下载） */
 export async function pickVideoExportSaveTarget(
   format: 'mp4' | 'webm',
   sourceName?: string,
 ): Promise<VideoExportSaveTarget | null> {
   const filename = buildDefaultFilename(format, sourceName);
-
-  if (isTauriRuntime()) {
-    const { invoke } = await import('@tauri-apps/api/core');
-    const path = await invoke<string | null>('pick_save_media_file', { defaultName: filename });
-    if (!path) return null;
-    const savedName = path.split(/[/\\]/).pop() || filename;
-    return { outputPath: path, filename: savedName };
-  }
 
   if ('showSaveFilePicker' in window && window.showSaveFilePicker) {
     try {
@@ -68,10 +57,6 @@ export async function writeProcessedVideo(
   blob: Blob,
   target: VideoExportSaveTarget,
 ): Promise<string> {
-  if (target.outputPath) {
-    return target.outputPath;
-  }
-
   if (target.fileHandle) {
     const writable = await target.fileHandle.createWritable();
     await writable.write(blob);

@@ -1,7 +1,6 @@
 import type { ModelTimestampDto } from '@/types/model';
 
 // Web 端（浏览器 Transformers.js）ASR 模型清单
-// 与 Tauri 客户端的 models.json 完全独立，仅服务于浏览器引擎。
 // 每个 model 的 `id` 是前端引用用的短 id，`modelId` 是 HuggingFace / OSS 的实际仓库 id。
 // `modelBaseUrl` 可选：设置后会拦截 huggingface.co 请求并重定向到自建 OSS 镜像
 // （见 asrWorker.ts 中的 fetch 重写），加速国内下载。未设置时直接从 HuggingFace 拉取。
@@ -13,7 +12,6 @@ export interface WebAsrModelFamily {
 
 export const WEB_MODEL_FAMILY_LABELS: Record<string, string> = {
   whisper: 'Whisper 多语种',
-  moonshine: 'Moonshine 英文轻量',
 };
 
 export interface WebAsrModel {
@@ -22,7 +20,7 @@ export interface WebAsrModel {
   /** 下拉显示名称 */
   name: string;
   /** 模型族，用于分组与 worker 内部适配 */
-  family: 'whisper' | 'moonshine';
+  family: 'whisper';
   /** HuggingFace / OSS 仓库 id（传给 transformers.js pipeline） */
   modelId: string;
   /** 自建 OSS 镜像前缀，未设置时直接从 HuggingFace 下载 */
@@ -44,7 +42,6 @@ export interface WebAsrModel {
 //   + decoder_model_merged_{quantized,q4}.onnx；缺 encoder_model_quantized.onnx
 // - whisper-tiny / whisper-base：尚未上传完整权重，暂不配置 modelBaseUrl，
 //   直接从 HuggingFace 拉取（worker 仍会对已配置镜像做 404→HF 回退）
-// - Moonshine：暂未上传 OSS 镜像
 export const WEB_ASR_MODELS: WebAsrModel[] = [
   {
     id: 'whisper-tiny',
@@ -93,28 +90,6 @@ export const WEB_ASR_MODELS: WebAsrModel[] = [
     sizeHint: '~1.5GB (q8)',
     description:
       'Whisper Large v3 Turbo，Large v3 的推理加速版（解码层更少）。权重直连 HuggingFace（公开仓库），建议 WebGPU + 充足内存。',
-  },
-  {
-    id: 'moonshine-tiny',
-    name: 'Moonshine Tiny',
-    family: 'moonshine',
-    modelId: 'onnx-community/moonshine-tiny-int8',
-    languages: ['en'],
-    recommended: false,
-    tokenTimestampVerified: false,
-    sizeHint: '~27MB (int8)',
-    description: 'Useful Sense 出品的英文轻量模型，体积小速度快，仅英文。',
-  },
-  {
-    id: 'moonshine-base',
-    name: 'Moonshine Base',
-    family: 'moonshine',
-    modelId: 'onnx-community/moonshine-base-int8',
-    languages: ['en'],
-    recommended: false,
-    tokenTimestampVerified: false,
-    sizeHint: '~64MB (int8)',
-    description: 'Moonshine Base，英文识别精度更好，体积仍很小。',
   },
 ];
 

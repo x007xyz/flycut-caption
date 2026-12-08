@@ -1,4 +1,4 @@
-// 浏览器端 Web ASR 模型下载状态（对齐 Tauri check_all_models_downloaded）
+// 浏览器端 Web ASR 模型下载状态
 // transformers.js 将模型文件缓存在 Cache API 的 transformers-cache 中。
 
 import { WEB_ASR_MODELS, getWebAsrModel, type WebAsrModel } from '@/config/webAsrModels';

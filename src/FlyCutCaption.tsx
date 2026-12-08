@@ -36,7 +36,6 @@ import {
   type SubtitleExportFormat,
   type SubtitleDisplayMode,
 } from '@/subtitle';
-import { isTauriRuntime } from '@/utils/runtime';
 import { cn } from '@/lib/utils';
 import {
   useStartVideoProcessing,
@@ -988,7 +987,6 @@ function FlyCutCaptionContent(props: FlyCutCaptionProps) {
         quality: 'medium',
         preserveAudio: true,
         ...options,
-        outputPath: options?.outputPath ?? exportSaveTargetRef.current?.outputPath,
       };
 
       // 初始化处理器（如果还没有初始化或需要切换引擎）
@@ -1006,9 +1004,7 @@ function FlyCutCaptionContent(props: FlyCutCaptionProps) {
         ?? `cut_video_${new Date().toISOString().replace(/[:.]/g, '-').slice(0, -1)}.${resolvedOptions.format || 'mp4'}`;
 
       let savedPath: string | undefined;
-      if (saveTarget?.outputPath) {
-        savedPath = saveTarget.outputPath;
-      } else if (saveTarget) {
+      if (saveTarget) {
         savedPath = await writeProcessedVideo(resultBlob, saveTarget);
       }
 
@@ -1142,59 +1138,7 @@ function FlyCutCaptionContent(props: FlyCutCaptionProps) {
     }
   }, [isSampleLoading, onFileSelected, t]);
 
-  // Tauri 环境下通过原生文件选择器选择本地文件，拿到本地路径
-  const handleTauriFileSelect = useCallback(async () => {
-    const isTauri = '__TAURI_INTERNALS__' in window;
-    if (!isTauri) return false;
-
-    setIsFileLoading(true);
-    setFileLoadProgress(MEDIA_LOAD_PHASE.START);
-
-    try {
-      const { invoke, convertFileSrc } = await import('@tauri-apps/api/core');
-      const filePath = await invoke<string | null>('pick_media_file');
-      if (!filePath) return true; // 用户取消
-
-      setFileLoadProgress(MEDIA_LOAD_PHASE.METADATA);
-      const fileName = filePath.split(/[/\\]/).pop() || 'video';
-      const ext = fileName.split('.').pop()?.toLowerCase() || '';
-      const mimeMap: Record<string, string> = {
-        mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime',
-        avi: 'video/x-msvideo', mkv: 'video/x-matroska', ogg: 'video/ogg',
-        mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4',
-        flac: 'audio/flac', aac: 'audio/aac',
-      };
-      const selectedVideoFile: VideoFile = {
-        file: new File([], fileName, { type: mimeMap[ext] || '' }),
-        url: convertFileSrc(filePath),
-        duration: 0,
-        size: 0,
-        type: mimeMap[ext] || '',
-        name: fileName,
-        path: filePath,
-      };
-
-      setFileLoadProgress(MEDIA_LOAD_PHASE.FINALIZING);
-      handleFileSelect(selectedVideoFile);
-      setFileLoadProgress(MEDIA_LOAD_PHASE.COMPLETE);
-      return true;
-    } catch (err) {
-      console.error('Tauri 文件选择失败:', err);
-      return false;
-    } finally {
-      setIsFileLoading(false);
-      setFileLoadProgress(null);
-    }
-  }, [handleFileSelect]);
-
   const handleNativeFileSelect = useCallback(async (event: React.ChangeEvent<HTMLInputElement>) => {
-    // Tauri 环境由按钮直接调用原生对话框，此处仅处理浏览器 <input> 选择
-    const isTauri = '__TAURI_INTERNALS__' in window;
-    if (isTauri) {
-      event.target.value = '';
-      return;
-    }
-
     const file = event.target.files?.[0];
     if (!file) return;
 
@@ -1235,15 +1179,9 @@ function FlyCutCaptionContent(props: FlyCutCaptionProps) {
     }
   }, [handleFileSelect]);
 
-  // 点击上传按钮：Tauri 环境用原生对话框（直接拿文件路径），浏览器环境用 <input>
   const handleUploadClick = useCallback(() => {
-    const isTauri = '__TAURI_INTERNALS__' in window;
-    if (isTauri) {
-      handleTauriFileSelect();
-    } else {
-      uploadInputRef.current?.click();
-    }
-  }, [handleTauriFileSelect]);
+    uploadInputRef.current?.click();
+  }, []);
 
   const handleUrlLoad = useCallback(async () => {
     const url = urlInput.trim();
@@ -1362,8 +1300,6 @@ function FlyCutCaptionContent(props: FlyCutCaptionProps) {
       subtitleExportMode: options.subtitleExportMode,
       videoWidth: videoMeta.width,
       videoHeight: videoMeta.height,
-      engine: isTauriRuntime() ? 'ffmpeg-tauri' : undefined,
-      outputPath: saveTarget.outputPath,
     });
   }, [handleStartProcessing, subtitleStylePair, videoMeta, videoFile?.name]);
 

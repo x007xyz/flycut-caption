@@ -35,11 +35,6 @@ export function WebModelSelectItems({ downloadedModelIds }: WebModelSelectItemsP
                       推荐
                     </span>
                   )}
-                  {m.family === 'moonshine' && (
-                    <span className="text-[10px] px-1 py-0.5 rounded bg-muted text-muted-foreground">
-                      EN
-                    </span>
-                  )}
                 </span>
               </SelectItem>
             ))}
