@@ -544,7 +544,7 @@ You can also customize the appearance by:
 - **Styling Solution**: Tailwind CSS 4.1 + Shadcn/ui
 - **State Management**: Zustand + React Context
 - **AI Model**: Hugging Face Transformers.js
-- **Video Processing**: WebAV
+- **Video Processing**: Mediabunny (WebCodecs)
 - **Internationalization**: react-i18next
 
 ### Project Structure
@@ -587,7 +587,7 @@ src/
 - History records and undo/redo functionality
 
 #### Video Processing
-- Local video processing based on WebAV
+- Local video processing based on Mediabunny (WebCodecs)
 - Support interval clipping and merging
 - Subtitle burn-in functionality
 - Multiple output formats and quality options
@@ -861,7 +861,7 @@ See [LICENSE](LICENSE) file for details.
 - [Hugging Face](https://huggingface.co/) - Excellent Transformers.js library
 - [OpenAI Whisper](https://openai.com/research/whisper) - Powerful speech recognition model
 - [Shadcn/ui](https://ui.shadcn.com/) - Elegant UI component library
-- [WebAV](https://github.com/hughfenghen/WebAV) - Powerful web audio/video processing library
+- [Mediabunny](https://mediabunny.dev) - Pure TypeScript media toolkit for reading, writing and converting audio/video in the browser
 
 ## 📞 Support
 

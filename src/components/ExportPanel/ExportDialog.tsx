@@ -322,7 +322,7 @@ export function ExportDialog({
                   {renderSubtitleOption(
                     'hard',
                     '硬烧录',
-                    'WebAV 画面烧录（样式与预览一致）',
+                    '逐帧绘制到画面（样式与预览一致）',
                     hardBurnAvailable,
                   )}
                 </div>
@@ -331,15 +331,6 @@ export function ExportDialog({
               {videoOptions.subtitleProcessing !== 'none' && (
                 <>
                   {renderExportContentSelector()}
-                  {videoOptions.subtitleProcessing === 'hard'
-                    && subtitleExportMode === 'Bilingual' && (
-                    <div className="flex items-start space-x-2 p-3 bg-orange-50 dark:bg-orange-900/20 rounded-lg text-sm">
-                      <AlertCircle className="w-4 h-4 text-orange-600 dark:text-orange-400 mt-0.5 flex-shrink-0" />
-                      <div className="text-orange-700 dark:text-orange-300">
-                        {t('components.workstation.webavBilingualHint')}
-                      </div>
-                    </div>
-                  )}
                 </>
               )}
 
@@ -358,7 +349,7 @@ export function ExportDialog({
                 <div>
                   <div className="font-medium text-orange-900 dark:text-orange-100">引擎说明</div>
                   <div className="text-orange-700 dark:text-orange-300 mt-1">
-                    Web 端使用 WebAV 裁剪与画面烧录。
+                    使用 Mediabunny（WebCodecs）在浏览器中裁剪、烧录字幕并编码导出。
                   </div>
                 </div>
               </div>

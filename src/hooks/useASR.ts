@@ -8,7 +8,6 @@ import { useHistoryStore } from '@/stores/historyStore';
 import { asrService } from '@/services/asrService';
 import type { ASRProgress } from '@/types/subtitle';
 import type { VideoFile } from '@/types/video';
-import { readFileAsArrayBuffer } from '@/utils/fileUtils';
 import { useTranslation } from '@/contexts/LocaleProvider';
 
 const ASR_ERROR_TOAST_ID = 'asr-error';
@@ -93,7 +92,7 @@ export function useASR(): UseASRReturn {
         setLoading(true);
 
         setASRProgress({ status: 'loading', data: '正在准备音频数据...' });
-        const audioBuffer = await readFileAsArrayBuffer(videoFile.file);
+        const audioBuffer = videoFile.file;
 
         const activeWebModelId = latestRef.current.webModelId;
         if (!(await asrService.isWebModelDownloaded(activeWebModelId))) {

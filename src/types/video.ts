@@ -35,7 +35,7 @@ export interface VideoProcessingProgress {
 }
 
 export interface VideoProcessorConfig {
-  engine: 'webav';
+  engine: 'mediabunny';
   outputFormat: 'mp4' | 'webm';
   quality: 'high' | 'medium' | 'low';
   preserveAudio: boolean;

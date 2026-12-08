@@ -127,12 +127,12 @@ export class ASRService {
    * 识别音频（分步操作第二步）
    */
   public async transcribeAudio(
-    audioBuffer: ArrayBuffer,
+    audioBuffer: ArrayBuffer | Blob,
     language: string = 'en',
     modelId?: string
   ): Promise<SubtitleTranscript> {
     const engine = this.getEngine();
-    console.log('ASR开始转录:', { bufferSize: audioBuffer.byteLength, language, modelId });
+    console.log('ASR开始转录:', { bufferSize: audioBuffer instanceof Blob ? audioBuffer.size : audioBuffer.byteLength, language, modelId });
 
     if (!engine.isReady()) {
       throw new Error('模型未准备好，请先调用 prepareModel()');
@@ -148,7 +148,7 @@ export class ASRService {
    * 一键识别（兼容原有接口）
    */
   public async transcribeAudioWithAutoLoad(
-    audioBuffer: ArrayBuffer,
+    audioBuffer: ArrayBuffer | Blob,
     language: string = 'en',
     modelId?: string
   ): Promise<SubtitleTranscript> {
