@@ -2,16 +2,11 @@
 
 import type { IVideoProcessingEngine, VideoEngineType, EngineCapabilities } from '@/types/videoEngine';
 import { WebAVEngine } from './WebAVEngine';
-import { FFmpegEngine } from './FFmpegEngine';
-import { FFmpegTauriEngine } from './FFmpegTauriEngine';
-import { isTauriRuntime } from '@/utils/runtime';
 // import { WebCodecsEngine } from './WebCodecsEngine'; // 未来扩展
 
 export class VideoEngineFactory {
   private static engines = new Map<VideoEngineType, new () => IVideoProcessingEngine>([
     ['webav', WebAVEngine],
-    ['ffmpeg', FFmpegEngine],
-    ['ffmpeg-tauri', FFmpegTauriEngine],
     // ['webcodecs', WebCodecsEngine], // 未来扩展
   ]);
 
@@ -40,9 +35,7 @@ export class VideoEngineFactory {
    * 根据用户环境自动选择最适合的引擎
    */
   static getDefaultEngineOrder(): VideoEngineType[] {
-    return isTauriRuntime()
-      ? ['ffmpeg-tauri', 'webav', 'ffmpeg']
-      : ['webav', 'ffmpeg'];
+    return ['webav'];
   }
 
   static async getBestAvailableEngine(preferredOrder?: VideoEngineType[]): Promise<{

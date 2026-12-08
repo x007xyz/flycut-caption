@@ -13,7 +13,7 @@ A powerful AI-driven video subtitle editing tool focused on intelligent subtitle
 ## ✨ Features
 
 ### 🎯 Core Features
-- **🎤 Intelligent Speech Recognition**: High-precision ASR with Whisper (browser) and FunASR (desktop/Tauri), word-level timestamps
+- **🎤 Intelligent Speech Recognition**: High-precision in-browser ASR with Whisper, word-level timestamps
 - **🌐 Bilingual Subtitles**: Primary + secondary tracks, AI translation (e.g. Chinese ↔ English), dual-track editing
 - **✂️ Visual Subtitle Editing**: Select, delete, restore segments; word-level mark/delete modes
 - **⚡ Smart Cut Blank**: One-click detect and remove silent gaps to tighten the cut
@@ -23,8 +23,8 @@ A powerful AI-driven video subtitle editing tool focused on intelligent subtitle
 - **🧪 Sample Video**: One-click load a cloud sample to try the full pipeline
 
 ### 🔧 Technical Features
-- **⚡ Modern Tech Stack**: React 19 + TypeScript + Vite + Tailwind CSS 4 + Tauri
-- **🧠 Local AI Processing**: Browser models via Transformers.js; desktop FunASR sidecar for higher quality
+- **⚡ Modern Tech Stack**: React 19 + TypeScript + Vite + Tailwind CSS 4
+- **🧠 Local AI Processing**: Whisper runs in the browser via Transformers.js (WebGPU / WASM)
 - **🎯 Web Workers / Sidecars**: ASR and encoding stay off the UI thread
 - **📱 Responsive Design**: Modern workstation UI adapted to different screen sizes
 - **🎪 Component Architecture**: Modular design, easy to maintain and extend
@@ -77,9 +77,8 @@ pnpm preview
 ![File Upload / Load Sample Video](screenshots/file-upload.gif)
 
 ### 2. Generate Subtitles
-- Choose ASR engine / model and recognition language
+- Choose a Whisper model and recognition language
 - Click start recognition; AI generates timestamped subtitles in the background
-- Desktop builds can use FunASR for higher accuracy on longer clips
 
 ![ASR Processing](screenshots/asr-processing.gif)
 
