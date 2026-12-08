@@ -202,7 +202,7 @@ const executors: Record<string, (args: Args) => Promise<unknown>> = {
     ensureReplaceable();
     let videoFile: VideoFile;
     if (typeof args.url === 'string') {
-      videoFile = await loadMediaFromUrl(args.url);
+      videoFile = await loadMediaFromUrl(args.url, undefined, typeof args.mimeType === 'string' && args.mimeType ? args.mimeType : undefined);
     } else if (typeof args.dataBase64 === 'string') {
       const name = typeof args.name === 'string' && args.name ? args.name : 'media';
       const type = typeof args.mimeType === 'string' ? args.mimeType : '';

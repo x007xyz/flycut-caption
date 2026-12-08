@@ -230,6 +230,7 @@ export async function fetchBlobWithProgress(
 export async function loadMediaFromUrl(
   urlString: string,
   onProgress?: FetchProgressCallback,
+  mimeType?: string,
 ): Promise<VideoFile> {
   let parsedUrl: URL;
   try {
@@ -243,10 +244,12 @@ export async function loadMediaFromUrl(
   }
 
   const { blob, contentType: fetchedContentType } = await fetchBlobWithProgress(parsedUrl.href, onProgress);
-  const contentType = blob.type || fetchedContentType || '';
+  const fetchedType = (blob.type || fetchedContentType || '').split(';')[0].trim().toLowerCase();
+  // 通用二进制类型不可靠，交给扩展名判断
+  const contentType = /^(application|binary)\/octet-stream$/.test(fetchedType) ? '' : fetchedType;
   const fileName = decodeURIComponent(parsedUrl.pathname.split('/').pop() || 'media');
   const extension = getFileExtension(fileName);
-  const type = contentType || MEDIA_MIME_BY_EXT[extension] || 'application/octet-stream';
+  const type = mimeType || contentType || MEDIA_MIME_BY_EXT[extension] || 'application/octet-stream';
   return createVideoFileFromFile(new File([blob], fileName, { type }));
 }
 
