@@ -247,7 +247,13 @@ export async function loadMediaFromUrl(
   const fileName = decodeURIComponent(parsedUrl.pathname.split('/').pop() || 'media');
   const extension = getFileExtension(fileName);
   const type = contentType || MEDIA_MIME_BY_EXT[extension] || 'application/octet-stream';
-  const file = new File([blob], fileName, { type });
+  return createVideoFileFromFile(new File([blob], fileName, { type }));
+}
+
+/** 由 File 构造 VideoFile：补全 MIME 类型、生成 object URL 并探测时长 */
+export async function createVideoFileFromFile(input: File): Promise<VideoFile> {
+  const type = input.type || MEDIA_MIME_BY_EXT[getFileExtension(input.name)] || 'application/octet-stream';
+  const file = input.type === type ? input : new File([input], input.name, { type });
   const objectUrl = createVideoURL(file);
 
   let duration = 0;
@@ -265,6 +271,6 @@ export async function loadMediaFromUrl(
     duration,
     size: file.size,
     type,
-    name: fileName,
+    name: file.name,
   };
 }

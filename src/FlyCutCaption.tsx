@@ -1,5 +1,6 @@
 // FlyCut Caption - 智能视频字幕裁剪工具
 
+import { startFlyCutMcp, type FlyCutToolHost } from '@/mcp';
 import { useCallback, useMemo, useState, useRef, useEffect } from 'react';
 import { useAppStore } from '@/stores/appStore';
 import { useChunks, useWordChunks, useHasWordTimestamps, useHistoryStore } from '@/stores/historyStore';
@@ -959,7 +960,7 @@ function FlyCutCaptionContent(props: FlyCutCaptionProps) {
   ) => {
     if (isProcessing) {
       console.warn(t('messages.fileUpload.processingFile'));
-      return;
+      return { error: t('messages.fileUpload.processingFile') };
     }
 
     let messageId: string | null = null;
@@ -1023,6 +1024,7 @@ function FlyCutCaptionContent(props: FlyCutCaptionProps) {
           onExportComplete?.(resultBlob, savedPath);
         }
       }
+      return { blob: resultBlob, filename };
 
     } catch (error) {
       console.error('视频处理失败:', error);
@@ -1037,6 +1039,7 @@ function FlyCutCaptionContent(props: FlyCutCaptionProps) {
         errorVideoProcessing(messageId, error instanceof Error ? error.message : '未知错误');
       }
       onError?.(error instanceof Error ? error : new Error('Unknown error'));
+      return { error: error instanceof Error ? error.message : String(error) };
     } finally {
       setIsProcessing(false);
       setVideoProgress(null);
@@ -1302,6 +1305,62 @@ function FlyCutCaptionContent(props: FlyCutCaptionProps) {
       videoHeight: videoMeta.height,
     });
   }, [handleStartProcessing, subtitleStylePair, videoMeta, videoFile?.name]);
+
+  // MCP 工具宿主：通过 ref 读取最新状态，只在挂载时注册一次
+  const mcpHostRef = useRef<FlyCutToolHost | null>(null);
+  mcpHostRef.current = {
+    selectVideoFile: handleFileSelect,
+    isASRRunning: () => isASRLoading || asrStartedRef.current && useAppStore.getState().stage === 'transcribe' && !useAppStore.getState().asrProgress,
+    startASR: async (file) => {
+      asrStartedRef.current = true;
+      await startASR(file);
+    },
+    serializeSubtitles: (format, mode) => serializeSubtitleExport(
+      format,
+      useHistoryStore.getState().chunks.filter((chunk) => !chunk.deleted),
+      {
+        ass: { playResX: videoMeta.width, playResY: videoMeta.height, stylePair: subtitleStylePair, exportMode: mode },
+        exportMode: mode,
+      },
+    ),
+    exportVideo: async (request) => {
+      const file = useAppStore.getState().videoFile;
+      if (!file) throw new Error('No media is loaded.');
+      const history = useHistoryStore.getState();
+      const segments = buildVideoExportSegments({
+        chunks: history.chunks,
+        wordChunks: history.wordChunks,
+        hasWordTimestamps,
+        duration: timelineDuration,
+      });
+      const outcome = await processVideo(file, segments, {
+        format: request.format,
+        quality: request.quality,
+        preserveAudio: true,
+        subtitleProcessing: request.subtitleProcessing,
+        subtitleStyle: subtitleStylePair.primary,
+        subtitleStylePair,
+        subtitleExportMode: request.subtitleExportMode,
+        subtitleChunks: history.chunks.filter((chunk) => !chunk.deleted),
+        videoWidth: videoMeta.width,
+        videoHeight: videoMeta.height,
+      });
+      if ('error' in outcome) throw new Error(outcome.error);
+      return outcome;
+    },
+  };
+
+  const enableMcp = mergedConfig.enableMcp;
+  useEffect(() => {
+    if (!enableMcp) return;
+    return startFlyCutMcp({
+      selectVideoFile: (file) => mcpHostRef.current?.selectVideoFile(file),
+      isASRRunning: () => mcpHostRef.current?.isASRRunning() ?? false,
+      startASR: (file) => mcpHostRef.current!.startASR(file),
+      serializeSubtitles: (format, mode) => mcpHostRef.current!.serializeSubtitles(format, mode),
+      exportVideo: (request) => mcpHostRef.current!.exportVideo(request),
+    });
+  }, [enableMcp]);
 
   // 监听字幕变化并通知外部
   useEffect(() => {

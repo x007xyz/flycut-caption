@@ -122,6 +122,15 @@ pnpm preview
 
 ![双字幕硬烧导出结果](screenshots/export-result.gif)
 
+## 🤖 MCP
+
+编辑器的工具（导入媒体、Whisper 识别、字幕编辑、智能剪空白、导出字幕和视频）以两种方式提供给 AI Agent，共用 `src/mcp/` 里的同一份实现：
+
+- **WebMCP**：页面加载时注册到 `document.modelContext`（原生或 `@w3c/webmcp-polyfill`）。
+- **本地 stdio 桥接**：`pnpm mcp:bridge` 启动 stdio MCP 服务，通过本机 WebSocket 把调用转发给已打开的 FlyCut 网页，Claude Desktop、Codex、Cursor 等客户端都可使用。
+
+工具列表、客户端配置和配对方式见 [docs/mcp.md](docs/mcp.md)。可通过 `config.enableMcp: false` 关闭。
+
 ## 🌐 国际化设计
 
 FlyCut Caption 采用组件化国际化设计，支持灵活的语言包管理和实时语言切换。组件能够自动同步外部语言变化与内部 UI 组件。
@@ -501,6 +510,7 @@ function StyledEditor() {
 | `enableLanguageSelector` | `boolean` | `true` | 启用语言选择器 |
 | `maxFileSize` | `number` | `500` | 最大文件大小（MB） |
 | `supportedFormats` | `string[]` | `['mp4', 'webm', 'avi', 'mov', 'mp3', 'wav', 'ogg']` | 支持的文件格式 |
+| `enableMcp` | `boolean` | `true` | 通过 WebMCP 和本地 MCP 桥接暴露编辑器工具 |
 
 ## 🎨 样式定制
 
