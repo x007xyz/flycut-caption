@@ -211,7 +211,12 @@ const executors: Record<string, (args: Args) => Promise<unknown>> = {
       throw new FlyCutToolError('INVALID_ARGUMENT', 'Provide url or dataBase64.');
     }
     if (!videoFile.type.startsWith('video/') && !videoFile.type.startsWith('audio/')) {
+      URL.revokeObjectURL(videoFile.url);
       throw new FlyCutToolError('UNSUPPORTED_MEDIA', `Not a video or audio file: ${videoFile.type}`);
+    }
+    if (!(videoFile.duration > 0)) {
+      URL.revokeObjectURL(videoFile.url);
+      throw new FlyCutToolError('UNSUPPORTED_MEDIA', `The browser cannot read this ${videoFile.type} file.`, 'Check that the URL or data is a playable video/audio file.');
     }
     // 下载期间状态可能变化，替换前再检查一次
     ensureReplaceable();
