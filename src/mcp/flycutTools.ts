@@ -291,6 +291,11 @@ const executors: Record<string, (args: Args) => Promise<unknown>> = {
     if (missing.length) {
       throw new FlyCutToolError('NOT_FOUND', `Unknown subtitle id(s): ${missing.join(', ')}`);
     }
+    const seen = new Set<string>();
+    const duplicates = updates.filter((u) => seen.has(u.id) || !seen.add(u.id)).map((u) => u.id);
+    if (duplicates.length) {
+      throw new FlyCutToolError('INVALID_ARGUMENT', `Duplicate subtitle id(s): ${[...new Set(duplicates)].join(', ')}`, 'Merge changes for the same id into one update.');
+    }
     useHistoryStore.getState().batchUpdateText(updates);
     return { updated: updates.length };
   },
