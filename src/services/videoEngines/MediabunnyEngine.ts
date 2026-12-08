@@ -182,7 +182,7 @@ export class MediabunnyEngine implements IVideoProcessingEngine {
         throw new Error('浏览器不支持该格式所需的视频编码器');
       }
       videoSource = new VideoSampleSource({ codec, quality });
-      output.addVideoTrack(videoSource, { frameRate: await this.estimateFrameRate(videoTrack) });
+      output.addVideoTrack(videoSource);
     }
 
     if (options.preserveAudio && this.audioUndecodableCodec) {
@@ -245,15 +245,6 @@ export class MediabunnyEngine implements IVideoProcessingEngine {
     this.videoTrack = null;
     this.audioTrack = null;
     this.onProgress = undefined;
-  }
-
-  private async estimateFrameRate(track: InputVideoTrack): Promise<number | undefined> {
-    try {
-      const stats = await track.computePacketStats(100);
-      return stats.averagePacketRate > 0 ? stats.averagePacketRate : undefined;
-    } catch {
-      return undefined;
-    }
   }
 
   private async pipeVideo(
