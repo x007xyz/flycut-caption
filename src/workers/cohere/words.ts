@@ -75,13 +75,20 @@ export function alignWords(params: {
   const words: Array<{ text: string; count: number }> = [];
   const labels: number[] = [];
   let prefix = '';
+  let pendingSpace = false;
   for (const [index, piece] of splitPieces(text, noSpaces, tokenizers).entries()) {
     const word = tokenizers.decodeTokens(piece);
+    if (!word.trim()) {
+      // 单独的 ▁ token 记为下一个词的前导空格，挂在上一个词末尾会被当成句末
+      pendingSpace ||= index > 0;
+      continue;
+    }
     const ids = tokenizers.alignmentIds(caseFold(word.normalize('NFKC')))
       .filter((id) => id !== tokenizers.alignmentBlank);
     // 中日文按 token 切词，token 自带的 ▁ 表示原文这里有空格（如夹杂的英文单词）；
     // 首个 token 的 ▁ 来自 normalizer 的 Prepend，不算空格
-    const spaced = noSpaces ? index > 0 && piece[0].startsWith('▁') : true;
+    const spaced = noSpaces ? pendingSpace || (index > 0 && piece[0].startsWith('▁')) : true;
+    pendingSpace = false;
     if (ids.length) {
       const separator = spaced && (words.length || params.leadingSpace) ? ' ' : '';
       words.push({ text: separator + prefix + word, count: ids.length });

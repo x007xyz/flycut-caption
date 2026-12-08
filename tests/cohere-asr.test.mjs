@@ -178,6 +178,31 @@ describe('cohere word spacing', () => {
     });
     assert.deepEqual(words.map((w) => w.text), ['你', '好', ' Open', ' AI', ' 公司']);
   });
+
+  it('moves a standalone space token onto the next word', () => {
+    const tokenizers = {
+      decode: () => '',
+      tokens: () => ['▁你', '好', '▁', '给'],
+      normalize: (text) => text,
+      decodeTokens: (tokens) => tokens.join('').replace(/^▁/, '').replaceAll('▁', ' '),
+      alignmentIds: () => [1],
+      alignmentBlank: 0,
+    };
+    const frames = 80;
+    const { words } = alignWords({
+      text: '你好 给',
+      language: 'zh',
+      timestampLogits: new Float32Array(Math.ceil(frames / 8) * 2),
+      timestampVocab: 2,
+      boundaryLogits: new Float32Array(frames * 2),
+      validFrames: frames,
+      offset: 0,
+      leadingSpace: true,
+      tokenizers,
+      settings: { subsamplingFactor: 8, windowFrames: 48, penalty: 0.05, minDurationFrames: 2, frameSeconds: 0.01 },
+    });
+    assert.deepEqual(words.map((w) => w.text), ['你', '好', ' 给']);
+  });
 });
 
 describe('cohere model registry', () => {
