@@ -1,6 +1,6 @@
 # MCP 调用
 
-FlyCut Caption 在网页里实现一组编辑器工具（`src/mcp/`），通过两种方式暴露给 AI Agent，两者共用同一份工具定义（`src/mcp/toolDefinitions.json`）和实现（`src/mcp/flycutTools.ts`）。所有处理（Whisper 识别、Mediabunny 剪辑导出）都在浏览器里完成，没有服务端。
+FlyCut Caption 在网页里实现一组编辑器工具（`src/mcp/`），通过两种方式暴露给 AI Agent，两者共用同一份工具定义（`src/mcp/toolDefinitions.json`）和实现（`src/mcp/flycutTools.ts`）。所有处理（Whisper / Cohere Transcribe 识别、Mediabunny 剪辑导出）都在浏览器里完成，没有服务端。
 
 | 方式 | 适用 | 需要 |
 |---|---|---|
@@ -14,10 +14,10 @@ FlyCut Caption 在网页里实现一组编辑器工具（`src/mcp/`），通过�
 | 工具 | 作用 |
 |---|---|
 | `flycut_get_state` | 当前阶段、媒体、识别状态、字幕统计 |
-| `flycut_list_models` | Whisper 模型列表及是否已下载 |
+| `flycut_list_models` | ASR 模型列表（Whisper、Cohere Transcribe 2 Nano）及是否已下载 |
 | `flycut_download_model` | 下载并选中模型 |
 | `flycut_import_media` | 通过 URL 或 base64 导入音视频；已有字幕时需 `replace: true` |
-| `flycut_transcribe` | 运行 Whisper 并等待字幕生成 |
+| `flycut_transcribe` | 用选中的模型识别并等待字幕生成 |
 | `flycut_get_subtitles` | 分页读取字幕 |
 | `flycut_update_subtitles` | 修改字幕文本（可撤销） |
 | `flycut_set_subtitles_deleted` | 删除或恢复字幕片段（可撤销） |

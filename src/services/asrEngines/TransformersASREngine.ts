@@ -1,8 +1,10 @@
 import type { ASRProgress, SubtitleTranscript } from '@/types/subtitle';
 import asrWorker from '@/workers/asrWorker.ts?worker&inline';
+import cohereAsrWorker from '@/workers/cohereAsrWorker.ts?worker&inline';
 import {
   DEFAULT_WEB_MODEL_ID,
   getWebAsrModel,
+  type WebAsrModel,
 } from '@/config/webAsrModels';
 
 export type ASRDevice = 'webgpu' | 'wasm';
@@ -12,8 +14,10 @@ export interface TransformersASREngineConfig {
   modelId: string;
   /** 自建 OSS 镜像前缀；未设置时直接从 HuggingFace 下载 */
   modelBaseUrl?: string;
-  /** 模型族，决定 worker 内的 dtype / 时间戳策略 */
-  family: 'whisper';
+  /** 仓库版本（commit），未设置时使用 main */
+  revision?: string;
+  /** 模型族：whisper 走 Transformers.js，cohere 走 onnxruntime-web */
+  family: WebAsrModel['family'];
   device: ASRDevice;
   language: string;
 }
@@ -30,7 +34,7 @@ export const DEFAULT_TRANSFORMERS_ASR_CONFIG: TransformersASREngineConfig = {
 };
 
 export class TransformersASREngine {
-  private worker: Worker | null = null;
+  private workers = new Map<WebAsrModel['family'], Worker>();
   private config: TransformersASREngineConfig = DEFAULT_TRANSFORMERS_ASR_CONFIG;
   private isModelLoaded = false;
   private progressCallbacks = new Set<(progress: ASRProgress) => void>();
@@ -58,6 +62,7 @@ export class TransformersASREngine {
     const needsReload =
       nextConfig.modelId !== this.config.modelId ||
       nextConfig.modelBaseUrl !== this.config.modelBaseUrl ||
+      nextConfig.revision !== this.config.revision ||
       nextConfig.family !== this.config.family ||
       nextConfig.device !== this.config.device;
 
@@ -81,6 +86,7 @@ export class TransformersASREngine {
     this.setConfig({
       modelId: meta.modelId,
       modelBaseUrl: meta.modelBaseUrl,
+      revision: meta.revision,
       family: meta.family,
     });
   }
@@ -97,7 +103,7 @@ export class TransformersASREngine {
    * 仅下载模型到浏览器缓存，不改变当前引擎配置与已加载状态。
    */
   public async downloadModelWithConfig(config: TransformersASREngineConfig): Promise<void> {
-    const worker = this.getWorker();
+    const worker = this.getWorker(config.family);
 
     return new Promise((resolve, reject) => {
       const finish = this.listenOnce((progress) => {
@@ -172,30 +178,32 @@ export class TransformersASREngine {
     this.isModelLoaded = false;
   }
 
-  private getWorker(): Worker {
-    if (!this.worker) {
-      this.worker = new asrWorker();
+  private getWorker(family = this.config.family): Worker {
+    let worker = this.workers.get(family);
+    if (!worker) {
+      worker = family === 'cohere' ? new cohereAsrWorker() : new asrWorker();
 
-      this.worker.onmessage = (event) => {
+      worker.onmessage = (event) => {
         this.emitProgress(event.data as ASRProgress);
       };
 
-      this.worker.onerror = () => {
+      worker.onerror = () => {
         this.emitProgress({
           status: 'error',
           error: 'Worker 运行错误',
         });
       };
+      this.workers.set(family, worker);
     }
 
-    return this.worker;
+    return worker;
   }
 
   private destroyWorker() {
-    if (this.worker) {
-      this.worker.terminate();
-      this.worker = null;
+    for (const worker of this.workers.values()) {
+      worker.terminate();
     }
+    this.workers.clear();
   }
 
   private listenOnce(listener: (progress: ASRProgress) => void): () => void {

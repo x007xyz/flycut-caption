@@ -13,7 +13,7 @@
 ## ✨ 功能特色
 
 ### 🎯 核心功能
-- **🎤 智能语音识别**：浏览器端运行 Whisper，字级时间戳
+- **🎤 智能语音识别**：浏览器端运行 Whisper 或 Cohere Transcribe 2 Nano，字级时间戳
 - **🌐 双语字幕**：主字幕 + 副字幕双轨，支持 AI 翻译（如中文 ↔ 英文）
 - **✂️ 可视化字幕编辑**：片段选择 / 删除 / 恢复，字级标注删除
 - **⚡ 智能剪切空白**：一键检测并去掉长静音，自动收紧成片
@@ -24,7 +24,7 @@
 
 ### 🔧 技术特色
 - **⚡ 现代化技术栈**：React 19 + TypeScript + Vite + Tailwind CSS 4
-- **🧠 本地 AI 处理**：Whisper 通过 Transformers.js 在浏览器中运行（WebGPU / WASM）
+- **🧠 本地 AI 处理**：Whisper 通过 Transformers.js、Cohere Transcribe 2 Nano 通过 onnxruntime-web 在浏览器中运行（WebGPU / WASM）
 - **🎯 Web Workers / Sidecar**：识别与编码不阻塞主界面
 - **📱 响应式设计**：工作台式界面，适配不同屏幕
 - **🎪 组件化架构**：模块化设计，易于维护和扩展
@@ -77,7 +77,7 @@ pnpm preview
 ![文件上传 / 加载示例视频](screenshots/file-upload.gif)
 
 ### 2. 生成字幕
-- 选择 Whisper 模型与识别语言
+- 选择识别模型（Whisper 或 Cohere Transcribe 2 Nano）与识别语言
 - 点击开始识别，AI 在后台生成带时间戳的字幕
 
 ![ASR 识别过程](screenshots/asr-processing.gif)
@@ -124,7 +124,7 @@ pnpm preview
 
 ## 🤖 MCP
 
-编辑器的工具（导入媒体、Whisper 识别、字幕编辑、智能剪空白、导出字幕和视频）以两种方式提供给 AI Agent，共用 `src/mcp/` 里的同一份实现：
+编辑器的工具（导入媒体、语音识别、字幕编辑、智能剪空白、导出字幕和视频）以两种方式提供给 AI Agent，共用 `src/mcp/` 里的同一份实现：
 
 - **WebMCP**：页面加载时注册到 `document.modelContext`（原生或 `@w3c/webmcp-polyfill`）。
 - **本地 stdio 桥接**：`pnpm mcp:bridge` 启动 stdio MCP 服务，通过本机 WebSocket 把调用转发给已打开的 FlyCut 网页，Claude Desktop、Codex、Cursor 等客户端都可使用。
@@ -585,7 +585,7 @@ src/
 ### 核心模块
 
 #### ASR 语音识别
-- 基于 Whisper 模型的本地语音识别
+- 基于 Whisper 或 Cohere Transcribe 2 Nano 的本地语音识别
 - Web Workers 后台处理，不阻塞主线程
 - 支持多种语言和音频格式
 - 生成精确的字级时间戳
@@ -878,6 +878,7 @@ cd test-app && pnpm dev
 
 - [Hugging Face](https://huggingface.co/) - 提供优秀的 Transformers.js 库
 - [OpenAI Whisper](https://openai.com/research/whisper) - 强大的语音识别模型
+- [Cohere Transcribe 2 Nano](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano) - Apache-2.0 语音识别模型，浏览器端使用社区 ONNX 转换版本 [whisperian/cohere-transcribe-2.0-nano-onnx](https://huggingface.co/whisperian/cohere-transcribe-2.0-nano-onnx)
 - [Shadcn/ui](https://ui.shadcn.com/) - 优雅的 UI 组件库
 - [Mediabunny](https://mediabunny.dev) - 纯 TypeScript 的浏览器音视频读写与转换库
 

@@ -1,7 +1,8 @@
 // 浏览器端 Web ASR 模型下载状态
-// transformers.js 将模型文件缓存在 Cache API 的 transformers-cache 中。
+// transformers.js 将模型文件缓存在 Cache API 的 transformers-cache 中；Cohere 模型缓存在 flycut-cohere-cache。
 
 import { WEB_ASR_MODELS, getWebAsrModel, type WebAsrModel } from '@/config/webAsrModels';
+import { COHERE_CACHE_NAME, cohereCompleteKey } from '@/workers/cohere/cache';
 
 export const WEB_MODELS_DOWNLOADED_EVENT = 'flycut:web-models-downloaded';
 
@@ -39,6 +40,10 @@ export function markWebModelDownloaded(webModelId: string) {
 export async function probeWebModelInCache(meta: WebAsrModel): Promise<boolean> {
   if (typeof caches === 'undefined') return false;
   try {
+    if (meta.family === 'cohere') {
+      const cache = await caches.open(COHERE_CACHE_NAME);
+      return Boolean(await cache.match(cohereCompleteKey(meta.modelId, meta.revision)));
+    }
     const cache = await caches.open('transformers-cache');
     const keys = await cache.keys();
     return keys.some((req) => req.url.includes(meta.modelId));

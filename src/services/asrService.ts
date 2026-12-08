@@ -200,6 +200,7 @@ export class ASRService {
     const config: TransformersASREngineConfig = {
       modelId: fullMeta.modelId,
       modelBaseUrl: fullMeta.modelBaseUrl,
+      revision: fullMeta.revision,
       family: fullMeta.family,
       device: device ?? this.transformersEngine.getConfig().device,
       language: 'en',
