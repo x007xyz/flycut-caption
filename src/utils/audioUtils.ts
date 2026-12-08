@@ -1,13 +1,86 @@
 // 音频处理工具函数
 
+import {
+  ALL_FORMATS,
+  BlobSource,
+  BufferTarget,
+  Conversion,
+  Input,
+  Output,
+  WavOutputFormat,
+} from 'mediabunny';
+
+const ASR_SAMPLE_RATE = 16_000;
+
+/** 从 WAV 文件中取出 data 块（float32 PCM） */
+export function readFloat32WavData(wav: ArrayBuffer): Float32Array {
+  const view = new DataView(wav);
+  let offset = 12;
+  while (offset + 8 <= view.byteLength) {
+    const id = String.fromCharCode(
+      view.getUint8(offset),
+      view.getUint8(offset + 1),
+      view.getUint8(offset + 2),
+      view.getUint8(offset + 3),
+    );
+    const size = view.getUint32(offset + 4, true);
+    const dataStart = offset + 8;
+    if (id === 'data') {
+      const length = Math.min(size, view.byteLength - dataStart);
+      return new Float32Array(wav.slice(dataStart, dataStart + length - (length % 4)));
+    }
+    offset = dataStart + size + (size % 2);
+  }
+  throw new Error('WAV 数据中缺少 data 块');
+}
+
+/** 用 Mediabunny 解码任意音视频文件，并重采样为 16kHz 单声道 float32 */
+async function extractAudioWithMediabunny(source: Blob): Promise<Float32Array> {
+  const input = new Input({ source: new BlobSource(source), formats: ALL_FORMATS });
+  try {
+    const target = new BufferTarget();
+    const output = new Output({ format: new WavOutputFormat(), target });
+    const conversion = await Conversion.init({
+      input,
+      output,
+      tracks: 'primary',
+      video: { discard: true },
+      audio: {
+        codec: 'pcm-f32',
+        numberOfChannels: 1,
+        sampleRate: ASR_SAMPLE_RATE,
+        forceTranscode: true,
+      },
+      showWarnings: false,
+    });
+    if (!conversion.isValid) {
+      const reasons = conversion.discardedTracks.map((t) => t.reason).join(', ');
+      throw new Error(`无法提取音轨（${reasons || '文件中没有音轨'}）`);
+    }
+    await conversion.execute();
+    return readFloat32WavData(target.buffer!);
+  } finally {
+    input.dispose();
+  }
+}
+
 /**
- * 处理音频文件，转换为 Whisper 所需的格式
- * 重采样到 16kHz，单声道
- * 与官方 transformers.js-examples/whisper-word-timestamps 完全一致
+ * 处理音频文件，转换为 Whisper 所需的格式：16kHz 单声道 float32。
+ * 优先用 Mediabunny 解码（支持 mp4/mov/mkv/webm/mp3/wav/ogg/flac 等），失败时回退到 Web Audio。
  */
-export async function processAudioForASR(buffer: ArrayBuffer): Promise<Float32Array> {
+export async function processAudioForASR(input: ArrayBuffer | Blob): Promise<Float32Array> {
+  const blob = input instanceof Blob ? input : new Blob([input]);
+  try {
+    return await extractAudioWithMediabunny(blob);
+  } catch (error) {
+    console.warn('Mediabunny 音频提取失败，回退到 Web Audio 解码:', error);
+  }
+  return decodeAudioWithWebAudio(input instanceof Blob ? await input.arrayBuffer() : input);
+}
+
+async function decodeAudioWithWebAudio(buffer: ArrayBuffer): Promise<Float32Array> {
   const AudioContextClass = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-  const audioContext = new AudioContextClass({ sampleRate: 16_000 });
+  const audioContext = new AudioContextClass({ sampleRate: ASR_SAMPLE_RATE });
 
   try {
     const audioBuffer = await audioContext.decodeAudioData(buffer);

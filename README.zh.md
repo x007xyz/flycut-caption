@@ -544,7 +544,7 @@ import '@flycut/caption-react/styles'
 - **样式方案**：Tailwind CSS 4.1 + Shadcn/ui
 - **状态管理**：Zustand + React Context
 - **AI 模型**：Hugging Face Transformers.js
-- **视频处理**：WebAV
+- **视频处理**：Mediabunny（WebCodecs）
 - **国际化**：react-i18next
 
 ### 项目结构
@@ -587,7 +587,7 @@ src/
 - 历史记录和撤销/重做功能
 
 #### 视频处理
-- 基于 WebAV 的本地视频处理
+- 基于 Mediabunny（WebCodecs）的本地视频处理
 - 支持区间裁剪和合并
 - 字幕烧录功能
 - 多种输出格式和质量选项
@@ -869,7 +869,7 @@ cd test-app && pnpm dev
 - [Hugging Face](https://huggingface.co/) - 提供优秀的 Transformers.js 库
 - [OpenAI Whisper](https://openai.com/research/whisper) - 强大的语音识别模型
 - [Shadcn/ui](https://ui.shadcn.com/) - 优雅的 UI 组件库
-- [WebAV](https://github.com/hughfenghen/WebAV) - 强大的 Web 音视频处理库
+- [Mediabunny](https://mediabunny.dev) - 纯 TypeScript 的浏览器音视频读写与转换库
 
 ## 📞 支持
 

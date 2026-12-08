@@ -28,7 +28,7 @@ export function buildCanvasFont(style: SubtitleStyle, fontSizePx: number): strin
   return `${style.fontStyle} ${style.fontWeight} ${fontSizePx}px ${getStyleFontFamily(style)}`;
 }
 
-/** WebAV EmbedSubtitlesClip 使用的样式字段 */
+/** 字幕烧录使用的样式字段 */
 export function resolveExportSubtitleMetrics(
   style: SubtitleStyle,
   videoWidth: number,

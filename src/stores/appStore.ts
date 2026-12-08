@@ -117,7 +117,7 @@ const initialState: AppState = {
   },
   videoProcessingProgress: null,
   videoProcessorConfig: {
-    engine: 'webav',
+    engine: 'mediabunny',
     outputFormat: 'mp4',
     quality: 'medium',
     preserveAudio: true,

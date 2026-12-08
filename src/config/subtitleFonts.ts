@@ -3,7 +3,7 @@
 export interface SubtitleFontDefinition {
   id: string;
   label: string;
-  /** CSS font-family，用于 Canvas / WebAV */
+  /** CSS font-family，用于 Canvas 渲染与字幕烧录 */
   family: string;
   recommended?: boolean;
   languages: string[];

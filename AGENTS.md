@@ -89,4 +89,5 @@ This is a React + TypeScript + Vite project with modern UI tooling:
 
 - **纯浏览器运行**：主线只保留 Web 版本（桌面 Tauri/FunASR 版本保存在 `tauri-desktop` 分支），不要引入 Tauri、Rust sidecar 或原生 FFmpeg 依赖。
 - **ASR 只用 Whisper**：通过 Transformers.js 在 `src/workers/asrWorker.ts` 中运行，模型清单在 `src/config/webAsrModels.ts`。
-- **验证链路**：改动后至少运行 `pnpm lint`、`pnpm tsc -b --noEmit`、`pnpm test`。
+- **媒体处理用 Mediabunny**：解码、裁剪、字幕烧录与编码导出在 `src/services/videoEngines/MediabunnyEngine.ts`，识别前的音频提取在 `src/utils/audioUtils.ts`；不要重新引入 WebAV 或 ffmpeg.wasm。
+- **验证链路**：改动后至少运行 `pnpm lint`、`pnpm tsc -b --noEmit`、`pnpm test`、`pnpm build`。

@@ -1,13 +1,11 @@
 // 视频处理引擎工厂
 
 import type { IVideoProcessingEngine, VideoEngineType, EngineCapabilities } from '@/types/videoEngine';
-import { WebAVEngine } from './WebAVEngine';
-// import { WebCodecsEngine } from './WebCodecsEngine'; // 未来扩展
+import { MediabunnyEngine } from './MediabunnyEngine';
 
 export class VideoEngineFactory {
   private static engines = new Map<VideoEngineType, new () => IVideoProcessingEngine>([
-    ['webav', WebAVEngine],
-    // ['webcodecs', WebCodecsEngine], // 未来扩展
+    ['mediabunny', MediabunnyEngine],
   ]);
 
   /**
@@ -35,7 +33,7 @@ export class VideoEngineFactory {
    * 根据用户环境自动选择最适合的引擎
    */
   static getDefaultEngineOrder(): VideoEngineType[] {
-    return ['webav'];
+    return ['mediabunny'];
   }
 
   static async getBestAvailableEngine(preferredOrder?: VideoEngineType[]): Promise<{
