@@ -45,9 +45,9 @@ export function ASRSettingsPanel({ className, onOpenSettings }: ASRSettingsPanel
           // 当前选中的模型未下载（如旧版 Moonshine 迁移到默认模型）时，自动切到已下载的模型，
           // 避免下拉框显示的模型与实际识别使用的模型不一致
           const current = useAppStore.getState().webModelId;
+          // 只更新选中项；识别开始时 prepareModel 才切换引擎，避免中断正在进行的下载
           if (ids.length > 0 && !ids.includes(current)) {
             setWebModelId(ids[0]);
-            asrService.setWebModel(ids[0]);
           }
         })
         .catch((err) => console.error('Failed to check web models:', err));
