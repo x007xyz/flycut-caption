@@ -40,7 +40,16 @@ export function ASRSettingsPanel({ className, onOpenSettings }: ASRSettingsPanel
   useEffect(() => {
     const refresh = () => {
       asrService.checkAllWebModelsDownloaded()
-        .then(setDownloadedWebModels)
+        .then((ids) => {
+          setDownloadedWebModels(ids);
+          // 当前选中的模型未下载（如旧版 Moonshine 迁移到默认模型）时，自动切到已下载的模型，
+          // 避免下拉框显示的模型与实际识别使用的模型不一致
+          const current = useAppStore.getState().webModelId;
+          if (ids.length > 0 && !ids.includes(current)) {
+            setWebModelId(ids[0]);
+            asrService.setWebModel(ids[0]);
+          }
+        })
         .catch((err) => console.error('Failed to check web models:', err));
     };
     refresh();
@@ -50,7 +59,7 @@ export function ASRSettingsPanel({ className, onOpenSettings }: ASRSettingsPanel
       window.removeEventListener(WEB_MODELS_DOWNLOADED_EVENT, refresh);
       window.removeEventListener('focus', refresh);
     };
-  }, [webModelId]);
+  }, [webModelId, setWebModelId]);
 
   const changeLanguage = useCallback(
     (newLanguage: string) => {
