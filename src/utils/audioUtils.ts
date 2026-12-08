@@ -34,19 +34,6 @@ export function readFloat32WavData(wav: ArrayBuffer): Float32Array {
   throw new Error('WAV 数据中缺少 data 块');
 }
 
-/** 用 Mediabunny 读取容器时长；无法解析或没有音视频轨道时返回 0 */
-export async function probeMediaDuration(source: Blob): Promise<number> {
-  const input = new Input({ source: new BlobSource(source), formats: ALL_FORMATS });
-  try {
-    const track = (await input.getPrimaryVideoTrack()) ?? (await input.getPrimaryAudioTrack());
-    return track ? await input.computeDuration() : 0;
-  } catch {
-    return 0;
-  } finally {
-    input.dispose();
-  }
-}
-
 /** 用 Mediabunny 解码任意音视频文件，并重采样为 16kHz 单声道 float32 */
 async function extractAudioWithMediabunny(source: Blob): Promise<Float32Array> {
   const input = new Input({ source: new BlobSource(source), formats: ALL_FORMATS });
